@@ -20,6 +20,7 @@ import { overview, personal, tools } from '@/app/navigation';
 import { learningGroups, topics } from '@/content/topics';
 import { Overview } from '@/features/overview/Overview';
 import { useTheme } from '@/features/preferences/theme';
+import { VisualizerPreview } from '@/features/visualizer/VisualizerPreview';
 import { Placeholder, Settings, Topic } from '@/routes/pages';
 import { Hint, IconButton } from '@/shared/ui/controls';
 import { ModalContent } from '@/shared/ui/Modal';
@@ -288,7 +289,13 @@ export function App() {
                 <Route
                   key={item.path}
                   path={item.path}
-                  element={<Placeholder {...item} category="Workspace" />}
+                  element={
+                    item.path === '/visualizer' ? (
+                      <VisualizerPreview />
+                    ) : (
+                      <Placeholder {...item} category="Workspace" />
+                    )
+                  }
                 />
               ))}
               {topics.map((item) => (

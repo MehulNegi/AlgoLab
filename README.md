@@ -1,6 +1,6 @@
 # AlgoLab
 
-AlgoLab is a client-side workspace for learning data structures and algorithms by implementing them yourself. Phase 1 provides the workspace shell, a curriculum map, and route previews for future tools.
+AlgoLab is a client-side workspace for learning data structures and algorithms by implementing them yourself. Phase 2 adds a deterministic playback engine and a synthetic trace preview in Algorithm Visualizer.
 
 ## Getting started
 
@@ -31,5 +31,6 @@ Static deployments need an HTML fallback to `index.html` for client-side route U
 
 - [Agent instructions](AGENTS.md)
 - [Architecture and execution boundary](docs/ARCHITECTURE.md)
+- [Execution traces and playback](docs/EXECUTION-TRACES.md)
 - [Design system](docs/DESIGN-SYSTEM.md)
 - [Development roadmap](docs/ROADMAP.md)
