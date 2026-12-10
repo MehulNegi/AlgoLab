@@ -1,6 +1,6 @@
 # AlgoLab
 
-AlgoLab is a client-side workspace for learning data structures and algorithms by implementing them yourself. Phase 2 adds a deterministic playback engine and a synthetic trace preview in Algorithm Visualizer.
+AlgoLab is a client-side workspace for learning data structures and algorithms by implementing them yourself. The Algorithm Visualizer includes bars and cells, playback controls, source inspection, and execution history. Bubble Sort is the default algorithm. Select an input or preset and choose Run algorithm to inspect its recorded execution. The synthetic demonstration remains available in the fixture group.
 
 ## Getting started
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Use Ctrl+K or Command+K to search pages and topics. Theme and recently opened topics are stored in the current browser.
+Open the local URL printed by Vite. Use Ctrl+K or Command+K to search pages and topics. Theme and recently opened topics are stored in the current browser. Focus the playback workspace to use Space, Left, Right, Home, and End.
 
 | Command                | Purpose                                              |
 | ---------------------- | ---------------------------------------------------- |
@@ -32,5 +32,6 @@ Static deployments need an HTML fallback to `index.html` for client-side route U
 - [Agent instructions](AGENTS.md)
 - [Architecture and execution boundary](docs/ARCHITECTURE.md)
 - [Execution traces and playback](docs/EXECUTION-TRACES.md)
+- [Adding algorithms](docs/ADDING-ALGORITHMS.md)
 - [Design system](docs/DESIGN-SYSTEM.md)
 - [Development roadmap](docs/ROADMAP.md)

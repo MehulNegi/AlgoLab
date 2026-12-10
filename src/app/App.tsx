@@ -20,7 +20,7 @@ import { overview, personal, tools } from '@/app/navigation';
 import { learningGroups, topics } from '@/content/topics';
 import { Overview } from '@/features/overview/Overview';
 import { useTheme } from '@/features/preferences/theme';
-import { VisualizerPreview } from '@/features/visualizer/VisualizerPreview';
+import { VisualizerWorkspace } from '@/features/visualizer/VisualizerWorkspace';
 import { Placeholder, Settings, Topic } from '@/routes/pages';
 import { Hint, IconButton } from '@/shared/ui/controls';
 import { ModalContent } from '@/shared/ui/Modal';
@@ -291,7 +291,7 @@ export function App() {
                   path={item.path}
                   element={
                     item.path === '/visualizer' ? (
-                      <VisualizerPreview />
+                      <VisualizerWorkspace />
                     ) : (
                       <Placeholder {...item} category="Workspace" />
                     )

@@ -1,0 +1,93 @@
+import { Activity, Grid2X2, ChartNoAxesColumn } from 'lucide-react';
+import type { ArrayFrame } from '@/execution/trace';
+import { barScale } from './geometry';
+
+export type CanvasMode = 'bars' | 'cells';
+
+export function TraceCanvas({
+  frame,
+  mode,
+  setMode,
+}: {
+  frame?: ArrayFrame;
+  mode: CanvasMode;
+  setMode: (mode: CanvasMode) => void;
+}) {
+  const values = (frame?.values ?? []) as readonly number[];
+  const scale = barScale(values);
+
+  return (
+    <section className="panel studio-canvas" aria-labelledby="studio-canvas-title">
+      <header className="studio-panel-heading">
+        <h2 id="studio-canvas-title">
+          <Activity size={16} aria-hidden="true" /> Array visualization
+        </h2>
+        <div className="studio-modes" role="group" aria-label="Visualization mode">
+          <button type="button" aria-pressed={mode === 'bars'} onClick={() => setMode('bars')}>
+            <ChartNoAxesColumn size={15} aria-hidden="true" /> Bars
+          </button>
+          <button type="button" aria-pressed={mode === 'cells'} onClick={() => setMode('cells')}>
+            <Grid2X2 size={14} aria-hidden="true" /> Cells
+          </button>
+        </div>
+      </header>
+      {!frame || !values.length ? (
+        <div className="studio-canvas-empty">
+          {frame
+            ? 'This trace has an empty input array.'
+            : 'Load a trace to inspect its array state.'}
+        </div>
+      ) : (
+        <div className={`studio-array-scroll ${mode === 'bars' ? 'studio-bar-view' : ''}`}>
+          <ol
+            className={mode === 'bars' ? 'studio-bars' : 'studio-cells'}
+            aria-label="Array values"
+          >
+            {values.map((value, index) => {
+              const active = frame.highlights.includes(index);
+              const position = scale.position(value);
+              return (
+                <li key={index} data-active={active}>
+                  <span className="sr-only">
+                    Index {index}, value {value}
+                    {active ? ', active' : ''}
+                  </span>
+                  {mode === 'bars' && (
+                    <div className="studio-plot" aria-hidden="true">
+                      <span className="studio-zero" style={{ top: `${scale.baseline}%` }} />
+                      <span
+                        className={`studio-bar ${value === 0 ? 'studio-zero-value' : ''}`}
+                        style={{
+                          top: `${Math.min(position, scale.baseline)}%`,
+                          height: `${Math.abs(position - scale.baseline)}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                  <span className="studio-value" aria-hidden="true">
+                    {value}
+                    {active && <span className="studio-marker" />}
+                  </span>
+                  <span className="studio-index" aria-hidden="true">
+                    {index}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+      <footer className="studio-canvas-footer">
+        <span>
+          <i className="studio-marker" aria-hidden="true" /> Active index
+        </span>
+        {mode === 'bars' && (
+          <span>
+            <i className="studio-zero-key" aria-hidden="true" /> Zero baseline
+          </span>
+        )}
+        <span>{values.length} values</span>
+      </footer>
+    </section>
+  );
+}

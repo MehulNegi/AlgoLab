@@ -9,7 +9,9 @@ Agents may work on architecture, interface design, visualization infrastructure,
 ## Project workflow
 
 - Use npm and preserve strict TypeScript.
-- Keep Phase 1 client-side. Add specialist libraries and shared stores only when a concrete feature needs them.
+- Keep the workspace client-side. Add specialist libraries and shared stores only when a concrete feature needs them.
 - Reuse the shell, design tokens, and shared controls. Verify light and dark appearance and keyboard access for UI changes.
 - Run lint, type checking, tests, and the production build before reporting completion.
-- Obtain approval before committing or pushing.
+- Obtain approval before committing, merging, or pushing.
+
+Place developer-authored implementations in `src/algorithms/`. Follow [Adding algorithms](docs/ADDING-ALGORITHMS.md) for registration and instrumentation. Keep synthetic fixtures separate from unavailable curriculum entries.

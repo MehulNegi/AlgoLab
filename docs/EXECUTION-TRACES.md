@@ -23,7 +23,7 @@
 | `describe`   | Display the supplied description.                                                                           | None           |
 | `complete`   | Mark the terminal event.                                                                                    | None           |
 
-Counters measure explicit trace events. A comparison or swap does not implicitly increment reads or writes. A producer can record those operations separately when it wants them counted.
+Counters measure explicit trace events. A comparison or swap does not implicitly increment reads or writes. A producer can record those operations separately when it wants them counted. Bubble Sort records actual index reads and writes. Its swap frame applies both writes atomically, and its following write events count the individual stores using the same values. Highlights are event-local, so playback has no persistent sorted-element overlay.
 
 ## Interpreter
 
@@ -50,7 +50,7 @@ Any active position before the final frame is `paused` or `playing`. The final f
 
 ## React integration
 
-`usePlayback(trace)` returns `{ snapshot, actions }` via `useSyncExternalStore`. Give it an immutable trace with stable identity. A new trace prop creates a new controller at default speed, while calling the controller's `loadTrace` explicitly preserves the current speed. Construction schedules no work. Layout cleanup pauses the old controller on unmount or replacement, and React releases the subscription. Pausing allows React Strict Mode to rehearse cleanup and subscribe again without reusing a disposed controller. Non-React consumers can call `dispose` when permanently finished.
+`usePlayback(trace)` returns `{ snapshot, actions }` via `useSyncExternalStore`. Give it an immutable trace with stable identity. A new trace prop creates a new controller at default speed, while calling the controller's `loadTrace` explicitly preserves the current speed. Construction schedules no work. Layout cleanup pauses the old controller on unmount or replacement, and React releases the subscription. Pausing allows React Strict Mode to rehearse cleanup and subscribe again without reusing a disposed controller. Non-React consumers can call `dispose` when permanently finished. The production workspace uses `usePreparedPlayback(preparedTrace)` after validating and preparing a trace at the run boundary.
 
 ## Synthetic integration example
 
@@ -77,4 +77,4 @@ console.log(playback.getSnapshot().frame.values); // [10]
 playback.dispose();
 ```
 
-For a developer-authored implementation, keep the computation in a plain TypeScript module. Capture the input before the run and use either an optional observer or an adjacent adapter to record typed events with stable step IDs. Record observed reads, comparisons, swaps, and writes in execution order. Supply optional source locations and variable changes as needed. Prepare the finished trace once and pass it to the controller, or supply the raw trace to the React hook. Test the implementation's result separately from its trace.
+For a developer-authored implementation, keep the computation in a plain TypeScript module. Capture the input before the run and use either an optional observer or an adjacent adapter to record typed events with stable step IDs. Record observed reads, comparisons, swaps, and writes in execution order. Supply optional source locations and variable changes as needed. Prepare the finished trace once and pass it to the controller, or supply the raw trace to the React hook. Test the implementation's result separately from its trace. [Adding algorithms](ADDING-ALGORITHMS.md) describes registry integration and workspace resource limits.
