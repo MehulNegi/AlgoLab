@@ -1,136 +1,233 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Braces, Code2, Copy, History, Info } from 'lucide-react';
 import type { AlgorithmDefinition, AlgorithmSource } from '@/algorithms/registry';
 import type { ArrayFrame, PreparedArrayTrace } from '@/execution/trace';
-import { resolveSourceLine, sourceLines } from './source';
+import { resolveDisplayedLine, sourceLines, type SourceView } from './source';
 
-export function SourcePanel({ source, frame }: { source?: AlgorithmSource; frame?: ArrayFrame }) {
+function revealRow(list: HTMLElement | null, row: HTMLElement | null) {
+  if (!list || !row || !list.clientHeight) return;
+  const bounds = list.getBoundingClientRect();
+  const selected = row.getBoundingClientRect();
+  if (selected.top < bounds.top || selected.bottom > bounds.bottom) {
+    list.scrollTop += selected.top - bounds.top - (list.clientHeight - row.clientHeight) / 2;
+  }
+}
+
+export function SourcePanel({
+  source,
+  frame,
+  view,
+  setView,
+}: {
+  source?: AlgorithmSource;
+  frame?: ArrayFrame;
+  view: SourceView;
+  setView: (view: SourceView) => void;
+}) {
   const [copyStatus, setCopyStatus] = useState('');
-  const lines = useMemo(() => source && sourceLines(source), [source]);
-  const activeLine = resolveSourceLine(source, frame?.source);
+  const actualView = source?.algorithmView ? view : 'instrumented';
+  const text = actualView === 'algorithm' ? source?.algorithmView?.text : source?.text;
+  const language = source?.language;
+  const lines = useMemo(
+    () => language && text !== undefined && sourceLines({ language, text }),
+    [language, text],
+  );
+  const activeLine = resolveDisplayedLine(source, frame?.source, actualView);
   const viewer = useRef<HTMLOListElement>(null);
   const activeRow = useRef<HTMLLIElement>(null);
-  function revealActiveLine() {
-    const list = viewer.current;
-    const row = activeRow.current;
-    if (!list || !row || !list.clientHeight) return;
-    const bounds = list.getBoundingClientRect();
-    const selected = row.getBoundingClientRect();
-    if (selected.top < bounds.top || selected.bottom > bounds.bottom) {
-      list.scrollTop += selected.top - bounds.top - (list.clientHeight - row.clientHeight) / 2;
-    }
-  }
 
-  useLayoutEffect(revealActiveLine, [activeLine, lines]);
+  useLayoutEffect(() => {
+    revealRow(viewer.current, activeRow.current);
+  }, [activeLine, lines]);
 
   async function copy() {
-    if (!source) return;
+    if (text === undefined) return;
     try {
-      await navigator.clipboard.writeText(source.text);
+      await navigator.clipboard.writeText(text);
       setCopyStatus('Copied');
     } catch {
       setCopyStatus('Could not copy');
     }
   }
 
+  if (!source || !lines)
+    return <p className="studio-panel-empty">Source code is unavailable for this selection.</p>;
+
   return (
-    <details className="panel studio-support" open onToggle={revealActiveLine}>
-      <summary>
-        <Code2 size={16} aria-hidden="true" /> Source code
-      </summary>
-      {source && lines ? (
-        <>
-          <div className="studio-source-toolbar">
-            <span>
-              {source.language} · {source.file}
-            </span>
-            <button type="button" className="secondary-button" onClick={copy}>
-              <Copy size={14} /> Copy code
-            </button>
-            <span role="status">{copyStatus}</span>
-          </div>
-          <ol className="studio-code" aria-label="Source code lines" ref={viewer}>
-            {lines.map((tokens, index) => (
-              <li
-                key={index}
-                ref={activeLine === index + 1 ? activeRow : undefined}
-                aria-current={activeLine === index + 1 ? 'step' : undefined}
+    <>
+      <div className="studio-source-toolbar">
+        {source.algorithmView && (
+          <div className="studio-modes" role="group" aria-label="Source view">
+            {(['algorithm', 'instrumented'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={actualView === option}
+                onClick={() => {
+                  setCopyStatus('');
+                  setView(option);
+                }}
               >
-                <span>{index + 1}</span>
-                <code>
-                  {tokens.map(({ text, kind }, tokenIndex) => (
-                    <span key={tokenIndex} data-token={kind}>
-                      {text}
-                    </span>
-                  ))}
-                </code>
-              </li>
+                {option === 'algorithm' ? 'Algorithm' : 'Instrumented'}
+              </button>
             ))}
-          </ol>
-        </>
-      ) : (
-        <p className="studio-panel-empty">Source code is unavailable for this selection.</p>
+          </div>
+        )}
+        <span
+          className="studio-source-file"
+          title={`${source.language} · ${source.displayName ?? source.file}`}
+        >
+          {source.language} · {source.displayName ?? source.file}
+        </span>
+        <button type="button" className="secondary-button" onClick={copy}>
+          <Copy size={14} /> Copy code
+        </button>
+        {copyStatus && <span role="status">{copyStatus}</span>}
+      </div>
+      {frame?.source && activeLine === undefined && (
+        <p className="studio-source-note">
+          {actualView === 'algorithm'
+            ? 'No algorithm line for this trace step. See Instrumented for its recorded location.'
+            : 'The recorded location does not match this source file.'}
+        </p>
       )}
-    </details>
+      <ol className="studio-code" aria-label="Source code lines" ref={viewer} tabIndex={0}>
+        {lines.map((tokens, index) => (
+          <li
+            key={index}
+            ref={activeLine === index + 1 ? activeRow : undefined}
+            aria-current={activeLine === index + 1 ? 'step' : undefined}
+          >
+            <span>{index + 1}</span>
+            <code>
+              {tokens.map(({ text: token, kind }, tokenIndex) => (
+                <span key={tokenIndex} data-token={kind}>
+                  {token}
+                </span>
+              ))}
+            </code>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
+export function MetricsStrip({ frame }: { frame?: ArrayFrame }) {
+  return (
+    <dl className="studio-metrics" aria-label="Cumulative metrics">
+      {(['comparisons', 'swaps', 'reads', 'writes'] as const).map((metric) => (
+        <div key={metric}>
+          <dt>{metric}</dt>
+          <dd>{frame?.metrics[metric] ?? '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const tabs = [
+  { id: 'source', label: 'Source code', icon: Code2 },
+  { id: 'variables', label: 'Variables', icon: Braces },
+  { id: 'history', label: 'History', icon: History },
+] as const;
+
 export function Inspector({
+  source,
   trace,
   frame,
   step,
   seek,
 }: {
+  source?: AlgorithmSource;
   trace?: PreparedArrayTrace;
   frame?: ArrayFrame;
   step?: number;
   seek?: (step: number) => void;
 }) {
+  const [tab, setTab] = useState<(typeof tabs)[number]['id']>('source');
+  const [view, setView] = useState<SourceView>('algorithm');
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
+    const index = tabs.findIndex(({ id }) => id === tab);
+    const next = {
+      ArrowRight: (index + 1) % tabs.length,
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setTab(tabs[next].id);
+    buttons.current[next]?.focus();
+  }
+
   return (
-    <div className="studio-inspector">
-      <details className="panel studio-support" open>
-        <summary>
-          <Braces size={16} aria-hidden="true" /> Execution inspector
-        </summary>
-        <div className="studio-inspector-body">
-          <h3>Current frame</h3>
-          <p className="studio-event-type">{frame?.operation ?? 'No trace loaded'}</p>
-          {frame && <p>{frame.description}</p>}
-          <h3>Variables at this step</h3>
-          {frame && Object.keys(frame.variables).length ? (
-            <dl className="studio-data">
-              {Object.entries(frame.variables).map(([name, value]) => (
-                <div key={name}>
-                  <dt>{name}</dt>
-                  <dd>{JSON.stringify(value)}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="studio-muted">No variables to display.</p>
+    <aside className="studio-inspector" id="studio-inspector" aria-label="Execution inspector">
+      <div
+        role="tablist"
+        aria-label="Inspector views"
+        className="studio-tabs"
+        onKeyDown={navigateTabs}
+      >
+        {tabs.map(({ id, label, icon: Icon }, index) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`studio-tab-${id}`}
+            aria-controls={`studio-tabpanel-${id}`}
+            aria-selected={tab === id}
+            tabIndex={tab === id ? 0 : -1}
+            ref={(node) => {
+              buttons.current[index] = node;
+            }}
+            onClick={() => setTab(id)}
+          >
+            <Icon size={15} aria-hidden="true" /> {label}
+          </button>
+        ))}
+      </div>
+      {tabs.map(({ id }) => (
+        <div
+          className="studio-tabpanel"
+          key={id}
+          id={`studio-tabpanel-${id}`}
+          role="tabpanel"
+          aria-labelledby={`studio-tab-${id}`}
+          hidden={tab !== id}
+          tabIndex={tab === id ? 0 : undefined}
+        >
+          {tab === id && id === 'source' && (
+            <SourcePanel source={source} frame={frame} view={view} setView={setView} />
           )}
-          <h3>Cumulative metrics</h3>
-          <dl className="studio-metrics">
-            {(['comparisons', 'swaps', 'reads', 'writes'] as const).map((metric) => (
-              <div key={metric}>
-                <dt>{metric}</dt>
-                <dd>{frame?.metrics[metric] ?? '—'}</dd>
-              </div>
+          {tab === id && id === 'variables' && (
+            <div className="studio-inspector-body">
+              {frame && Object.keys(frame.variables).length ? (
+                <dl className="studio-data">
+                  {Object.entries(frame.variables).map(([name, value]) => (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{JSON.stringify(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="studio-muted">No variables recorded at this step.</p>
+              )}
+            </div>
+          )}
+          {tab === id &&
+            id === 'history' &&
+            (trace ? (
+              <HistoryList key={trace.id} trace={trace} step={step ?? 0} seek={seek} />
+            ) : (
+              <p className="studio-panel-empty">Steps appear here when a trace is loaded.</p>
             ))}
-          </dl>
         </div>
-      </details>
-      <details className="panel studio-support" open>
-        <summary>
-          <History size={16} aria-hidden="true" /> Execution history
-        </summary>
-        {trace ? (
-          <HistoryList key={trace.id} trace={trace} step={step ?? 0} seek={seek} />
-        ) : (
-          <p className="studio-panel-empty">Steps appear here when a trace is loaded.</p>
-        )}
-      </details>
-    </div>
+      ))}
+    </aside>
   );
 }
 
@@ -149,16 +246,29 @@ function HistoryList({
   const lastPage = Math.floor(trace.finalStep / historyPageSize);
   const page = Math.min(selectedPage ?? Math.floor(step / historyPageSize), lastPage);
   const first = page * historyPageSize;
+  const list = useRef<HTMLOListElement>(null);
+  const selected = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => {
+    if (selectedPage === undefined) revealRow(list.current, selected.current);
+    else if (list.current) list.current.scrollTop = 0;
+  }, [page, selectedPage, step]);
+
   return (
     <>
-      <ol className="studio-history" start={first + 1}>
+      <ol
+        ref={list}
+        className="studio-history"
+        start={first + 1}
+        tabIndex={0}
+        aria-label="Recorded steps"
+      >
         {Array.from(
           { length: Math.min(historyPageSize, trace.finalStep + 1 - first) },
           (_, offset) => {
             const index = first + offset;
             const item = trace.frameAt(index);
             return (
-              <li key={item.id}>
+              <li key={item.id} ref={index === step ? selected : undefined}>
                 <button
                   type="button"
                   aria-current={step === index ? 'step' : undefined}
@@ -212,7 +322,7 @@ function HistoryList({
   );
 }
 
-export function AlgorithmInfo({ entry }: { entry?: AlgorithmDefinition }) {
+export function AlgorithmFacts({ entry }: { entry?: AlgorithmDefinition }) {
   const fields = [
     ['Best-case time', entry?.complexity?.best],
     ['Average-case time', entry?.complexity?.average],
@@ -222,13 +332,33 @@ export function AlgorithmInfo({ entry }: { entry?: AlgorithmDefinition }) {
     ['In-place', entry?.complexity?.inPlace],
     ['Adaptive', entry?.complexity?.adaptive],
   ] as const;
+  if (!fields.some(([, value]) => value !== undefined)) return null;
   return (
-    <details className="panel studio-support">
-      <summary>
+    <dl className="studio-data">
+      {fields.map(
+        ([label, value]) =>
+          value !== undefined && (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  );
+}
+
+export function AlgorithmInfo({ entry }: { entry?: AlgorithmDefinition }) {
+  return (
+    <details className="studio-info studio-config">
+      <summary
+        className="secondary-button"
+        aria-label={entry ? 'Algorithm information' : 'About this demonstration'}
+      >
         <Info size={16} aria-hidden="true" />{' '}
         {entry ? 'Algorithm information' : 'About this demonstration'}
       </summary>
-      <div className="studio-inspector-body">
+      <div className="studio-inspector-body studio-info-content">
         <p>
           {entry?.description ??
             'These hand-authored events demonstrate array playback and execution counters.'}
@@ -238,19 +368,7 @@ export function AlgorithmInfo({ entry }: { entry?: AlgorithmDefinition }) {
             {entry.category} · {entry.difficulty}
           </p>
         )}
-        {fields.some(([, value]) => value !== undefined) && (
-          <dl className="studio-data">
-            {fields.map(
-              ([label, value]) =>
-                value !== undefined && (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value}</dd>
-                  </div>
-                ),
-            )}
-          </dl>
-        )}
+        <AlgorithmFacts entry={entry} />
       </div>
     </details>
   );

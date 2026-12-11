@@ -4,14 +4,18 @@
   "description": "An interactive workspace for learning data structures and algorithms.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run build:java && tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "predev": "npm run build:java",
+    "build:java": "node tools/java/build.mjs",
+    "pretest": "npm run build:java",
+    "pretest:watch": "npm run build:java"
   },
   "type": "module",
   "dependencies": {

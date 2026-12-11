@@ -1,4 +1,4 @@
-import { topics } from '@/content/topics';
+import { resolveLearningPath } from '@/content/dsa-routes';
 
 const storageKey = 'algolab.recent';
 
@@ -6,10 +6,10 @@ export function normalizeRecent(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [
     ...new Set(
-      value.filter(
-        (path): path is string =>
-          typeof path === 'string' && topics.some((topic) => topic.path === path),
-      ),
+      value.flatMap((path: unknown) => {
+        const canonical = typeof path === 'string' ? resolveLearningPath(path) : undefined;
+        return canonical ? [canonical] : [];
+      }),
     ),
   ].slice(0, 5);
 }

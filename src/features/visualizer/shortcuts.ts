@@ -27,7 +27,7 @@ export function playbackShortcut(
   const target = event.target as Element | null;
   if (
     target?.closest?.(
-      'input, textarea, select, button, a, summary, [contenteditable], [role="textbox"], [role="slider"]',
+      'input, textarea, select, button, a, summary, [contenteditable], [role="textbox"], [role="slider"], [role="separator"], [role="tabpanel"], ol[tabindex]',
     )
   )
     return;

@@ -18,4 +18,8 @@ Use `IconButton` for named icon-only actions, `Hint` for tooltips, and `ModalCon
 
 ## Visualizer workspace
 
-Use a primary canvas and playback column with collapsible source and inspector panels. Stack the supporting panels on narrow screens and offer a focus control to hide them. Reuse neutral surfaces and monospaced values, indices, metrics, source, and shortcuts. Pair the accent highlight with a diamond marker on active values and a patterned fill on active bars. Plot signed values from a shared dashed zero baseline. Indicate unavailable source, unavailable execution, and pending input changes with text.
+Keep algorithm selection and input actions in compact rows with generator settings in a disclosure. Integrate transport controls into the primary canvas. The Visual layout places a tabbed inspector below the canvas. The Split layout puts both panes side by side with a keyboard-accessible divider. Stack both layouts on narrow screens and offer a fullscreen control on the canvas. Keep cumulative metrics visible above the panes. Reuse neutral surfaces and monospaced values, indices, metrics, source, and shortcuts. Pair the accent highlight with a diamond marker on active values and a patterned fill on active bars. Plot signed values from a shared dashed zero baseline. Indicate unavailable source, unavailable execution, and pending input changes with text.
+
+## DSA library
+
+Use category cards for the library and compact linked rows for category entries. Show implementation availability in text and label category implementation counts explicitly. Use the path-aware sidebar and breadcrumbs for hierarchy. Detail sections use links so each view has a shareable URL and browser history.

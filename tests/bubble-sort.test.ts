@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bubbleSort } from '@/algorithms/bubble-sort';
+import { bubbleSort } from '@/algorithms/sorting/bubble-sort/bubble-sort';
 
 describe('bubbleSort', () => {
   it.each([

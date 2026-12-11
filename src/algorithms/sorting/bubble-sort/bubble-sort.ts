@@ -1,5 +1,5 @@
 import type { ArrayEvent } from '@/execution/trace';
-import type { ArrayObserver } from './recording';
+import type { ArrayObserver } from '../../recording';
 
 type EventDetails<Event = Exclude<ArrayEvent, { type: 'source' }>> = Event extends ArrayEvent
   ? Omit<Event, 'id' | 'source'>

@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   algorithmRegistry,
   createAlgorithmRegistry,
+  getImplementation,
   MAX_INPUT_SIZE,
   type AlgorithmRegistration,
 } from '@/algorithms/registry';
+import { createTypeScriptAdapter } from '@/algorithms/runtimes/typescript';
 import { MAX_TRACE_EVENTS, recordArrayTrace } from '@/algorithms/recording';
 import { createPlaybackController } from '@/execution/playback';
 import type { ArrayEvent, ArrayTrace } from '@/execution/trace';
@@ -34,31 +36,41 @@ function syntheticRegistration(): AlgorithmRegistration {
     ...bubbleSort,
     id: 'test-synthetic-registration',
     name: 'Synthetic registration for integration tests',
-    availability: 'implemented',
-    execute: (input) =>
-      recordArrayTrace('test-trace', input, (values, emit) => {
-        // This is a single hand-authored operation, independent of the input values.
-        values[0] = 0;
-        emit(explicitWrite);
-      }),
+    implementations: [
+      {
+        language: 'typescript',
+        status: 'implemented',
+        runtime: {
+          status: 'available',
+          adapter: createTypeScriptAdapter((input) =>
+            recordArrayTrace('test-trace', input, (values, emit) => {
+              // This is a single hand-authored operation, independent of the input values.
+              values[0] = 0;
+              emit(explicitWrite);
+            }),
+          ),
+        },
+      },
+    ],
   };
 }
 
 describe('algorithm registration and execution', () => {
-  it('indexes definitions and refuses unavailable implementations', () => {
+  it('indexes definitions and refuses unavailable implementations', async () => {
     const unavailable: AlgorithmRegistration = {
       ...bubbleSort,
       id: 'unavailable-fixture',
       name: 'Unavailable test entry',
-      availability: 'unimplemented',
-      execute: undefined,
+      implementations: [],
     };
     const registry = createAlgorithmRegistry([bubbleSort, unavailable]);
     expect(registry.entries).toContain(bubbleSort);
     expect(registry.get('missing')).toBeUndefined();
     expect(registry.get(unavailable.id)).toBe(unavailable);
-    expect(unavailable.execute).toBeUndefined();
-    expect(() => runRegisteredAlgorithm(unavailable, [1])).toThrow(/no registered implementation/);
+    expect(getImplementation(unavailable, 'typescript').status).toBe('planned');
+    await expect(runRegisteredAlgorithm(unavailable, [1])).rejects.toThrow(
+      /TypeScript implementation/,
+    );
   });
 
   it('rejects duplicate IDs, inconsistent defaults, and oversized declarations', () => {
@@ -78,10 +90,10 @@ describe('algorithm registration and execution', () => {
     ).toThrow(/Invalid input constraints/);
   });
 
-  it('captures an independent initial input and counts only emitted events', () => {
+  it('captures an independent initial input and counts only emitted events', async () => {
     const entry = syntheticRegistration();
     const input = Object.freeze([-2, 0, -2]);
-    const trace = runRegisteredAlgorithm(entry, input);
+    const trace = await runRegisteredAlgorithm(entry, input);
     expect(trace.initialInput).toEqual(input);
     expect(trace.frameAt(1)).toMatchObject({
       values: [0, 0, -2],
@@ -93,21 +105,30 @@ describe('algorithm registration and execution', () => {
     expect(sameInput(input, [0])).toBe(false);
   });
 
-  it('checks input before executing and rejects traces returned for a different input', () => {
+  it('checks input before executing and rejects traces returned for a different input', async () => {
     const execute = vi.fn(() => recordArrayTrace('wrong-input', [4], () => {}));
-    const entry: AlgorithmRegistration = { ...bubbleSort, availability: 'implemented', execute };
-    expect(() => runRegisteredAlgorithm(entry, [1.5])).toThrow(/integers/);
+    const entry: AlgorithmRegistration = {
+      ...bubbleSort,
+      implementations: [
+        {
+          language: 'typescript',
+          status: 'implemented',
+          runtime: { status: 'available', adapter: createTypeScriptAdapter(execute) },
+        },
+      ],
+    };
+    await expect(runRegisteredAlgorithm(entry, [1.5])).rejects.toThrow(/integers/);
     expect(execute).not.toHaveBeenCalled();
-    expect(() => runRegisteredAlgorithm(entry, [3])).toThrow(/must match/);
+    await expect(runRegisteredAlgorithm(entry, [3])).rejects.toThrow(/must match/);
   });
 
-  it('replaces a playing trace through the existing controller without carrying over frames', () => {
+  it('replaces a playing trace through the existing controller without carrying over frames', async () => {
     vi.useFakeTimers();
     try {
       const entry = syntheticRegistration();
-      const playback = createPlaybackController(runRegisteredAlgorithm(entry, [-3]));
+      const playback = createPlaybackController(await runRegisteredAlgorithm(entry, [-3]));
       playback.play();
-      playback.loadTrace(runRegisteredAlgorithm(entry, [7, 7]));
+      playback.loadTrace(await runRegisteredAlgorithm(entry, [7, 7]));
       vi.runAllTimers();
       expect(playback.getSnapshot()).toMatchObject({
         step: 0,

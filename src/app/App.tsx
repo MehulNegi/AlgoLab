@@ -2,8 +2,6 @@ import * as Dialog from '@radix-ui/react-dialog';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import {
   ArrowUpRight,
-  BookOpen,
-  ChevronDown,
   ChevronRight,
   FlaskConical,
   Menu,
@@ -14,127 +12,52 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { overview, personal, tools } from '@/app/navigation';
-import { learningGroups, topics } from '@/content/topics';
+import { Fragment, useEffect, useState } from 'react';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { personal, resolveBreadcrumbs, searchNavigation, tools } from '@/app/navigation';
+import { Navigation } from '@/app/SidebarNavigation';
+import {
+  isCategoryExpanded,
+  readExpandedCategories,
+  writeExpandedCategories,
+} from '@/app/categoryExpansion';
+import { bubbleSortTopic, curriculum, sortingCategory, type CategoryId } from '@/content/dsa';
+import {
+  entryPath,
+  normalizePath,
+  resolveDsaRoute,
+  resolveLearningPath,
+} from '@/content/dsa-routes';
+import { DsaRoute } from '@/features/dsa/DsaPages';
 import { Overview } from '@/features/overview/Overview';
 import { useTheme } from '@/features/preferences/theme';
 import { VisualizerWorkspace } from '@/features/visualizer/VisualizerWorkspace';
-import { Placeholder, Settings, Topic } from '@/routes/pages';
+import { Placeholder, Settings } from '@/routes/pages';
 import { Hint, IconButton } from '@/shared/ui/controls';
 import { ModalContent } from '@/shared/ui/Modal';
 
-const workspace = [overview, ...tools];
-const entries = [...workspace, ...topics, ...personal];
+const bubbleSortVisualizer = `${entryPath(sortingCategory, bubbleSortTopic)}?tab=visualize`;
 
-function Navigation({
-  collapsed = false,
-  onNavigate,
-}: {
-  collapsed?: boolean;
-  onNavigate?: () => void;
-}) {
-  const { pathname } = useLocation();
-  const activePath = pathname.toLowerCase().replace(/\/+$/, '') || '/';
-  const [learningOpen, setLearningOpen] = useState(true);
-  const links = (items: typeof workspace) =>
-    items.map(({ path, title, icon: Icon }) => {
-      const link = (
-        <NavLink end to={path} className="nav-link" aria-label={title} onClick={onNavigate}>
-          <Icon size={17} aria-hidden="true" />
-          <span>{title}</span>
-        </NavLink>
-      );
-      return collapsed ? (
-        <Hint key={path} label={title} side="right">
-          {link}
-        </Hint>
-      ) : (
-        <div key={path}>{link}</div>
-      );
-    });
-  const firstTopic = topics[0].path;
-
-  return (
-    <>
-      <Link to="/" className="brand" aria-label="AlgoLab home" onClick={onNavigate}>
-        <span className="brand-mark">
-          <FlaskConical size={19} aria-hidden="true" />
-        </span>
-        <strong>AlgoLab</strong>
-      </Link>
-      <nav className="navigation" aria-label="Primary navigation">
-        <div className="nav-section">
-          <h2>Workspace</h2>
-          {links(workspace)}
-        </div>
-        <div className="nav-section">
-          <h2>Learn</h2>
-          {collapsed ? (
-            <Hint label="Learning topics" side="right">
-              <Link
-                to={firstTopic}
-                className={`nav-link ${activePath.startsWith('/learn/') ? 'section-active' : ''}`}
-                aria-label="Learning topics"
-              >
-                <BookOpen size={17} />
-              </Link>
-            </Hint>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="nav-link learning-toggle"
-                aria-expanded={learningOpen}
-                onClick={() => setLearningOpen(!learningOpen)}
-              >
-                <BookOpen size={17} />
-                <span>Learning Topics</span>
-                {learningOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              </button>
-              {learningOpen && (
-                <div className="topic-branches">
-                  {learningGroups.map(({ name, topics: groupTopics }, index) => (
-                    <details
-                      key={name}
-                      open={
-                        index === 0 ||
-                        groupTopics.some(({ path }) => path === activePath) ||
-                        undefined
-                      }
-                    >
-                      <summary>
-                        {name}
-                        <ChevronRight size={13} aria-hidden="true" />
-                      </summary>
-                      {groupTopics.map(({ title, path }) => (
-                        <NavLink className="topic-link" to={path} key={path} onClick={onNavigate}>
-                          {title}
-                        </NavLink>
-                      ))}
-                    </details>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-        <div className="nav-section">
-          <h2>Personal</h2>
-          {links(personal)}
-        </div>
-      </nav>
-    </>
+function LegacyTopic() {
+  const { pathname, search, hash } = useLocation();
+  const target = normalizePath(pathname) === '/learn' ? '/dsa' : resolveLearningPath(pathname);
+  return target ? (
+    <Navigate replace to={{ pathname: target, search, hash }} />
+  ) : (
+    <Placeholder
+      title="Topic not found"
+      description="This topic is unavailable in the current curriculum."
+      icon={FlaskConical}
+      backTo="/dsa"
+      backLabel="Back to the DSA Library"
+    />
   );
 }
 
 function SearchDialog({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-  const matches = entries.filter(({ title }) =>
-    title.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const matches = searchNavigation(query);
   function changeOpen(next: boolean) {
     setQuery('');
     setOpen(next);
@@ -182,9 +105,12 @@ function SearchDialog({ open, setOpen }: { open: boolean; setOpen: (open: boolea
           </Dialog.Close>
         </div>
         <div className="search-results">
-          {matches.map(({ path, title }) => (
+          {matches.map(({ path, title, context }) => (
             <Link to={path} key={path} onClick={() => changeOpen(false)}>
-              {title}
+              <span>
+                {title}
+                <small>{context}</small>
+              </span>
               <ArrowUpRight size={15} />
             </Link>
           ))}
@@ -201,15 +127,42 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
-  const activePath = pathname.toLowerCase().replace(/\/+$/, '') || '/';
-  const current = entries.find(({ path }) => path === activePath);
-  const title = current?.title ?? 'Page not found';
-  const category =
-    current && 'group' in current
-      ? 'Learn'
-      : personal.some(({ path }) => path === activePath)
-        ? 'Personal'
-        : 'Workspace';
+  const activePath = normalizePath(pathname);
+  const dsa = resolveDsaRoute(activePath);
+  const activeCategory =
+    dsa?.kind === 'category' || dsa?.kind === 'entry' ? dsa.category.id : undefined;
+  const breadcrumbs = resolveBreadcrumbs(activePath);
+  const title = breadcrumbs.at(-1)?.title;
+  const [expandedCategories, setExpandedCategories] = useState(() => {
+    try {
+      return readExpandedCategories(window.localStorage);
+    } catch {
+      return ['sorting'] as CategoryId[];
+    }
+  });
+  const [closedAt, setClosedAt] = useState<string>();
+
+  useEffect(() => {
+    try {
+      writeExpandedCategories(window.localStorage, expandedCategories);
+    } catch {
+      /* storage is optional */
+    }
+  }, [expandedCategories]);
+
+  function isExpanded(id: CategoryId) {
+    return isCategoryExpanded(id, expandedCategories, activeCategory, activePath, closedAt);
+  }
+
+  function toggleCategory(id: CategoryId) {
+    const closing = isExpanded(id);
+    if (id === activeCategory) setClosedAt(closing ? activePath : undefined);
+    setExpandedCategories((current) =>
+      closing ? current.filter((value) => value !== id) : [...new Set([...current, id])],
+    );
+  }
+
+  const navigationProps = { activeCategory, isExpanded, toggleCategory };
 
   useEffect(() => {
     document.title = `${title} · AlgoLab`;
@@ -233,7 +186,7 @@ export function App() {
       </a>
       <div className={`shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
         <aside className="sidebar">
-          <Navigation collapsed={collapsed} />
+          <Navigation {...navigationProps} collapsed={collapsed} />
           <div className="sidebar-footer">
             <Hint label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="right">
               <button
@@ -264,13 +217,22 @@ export function App() {
                 <Dialog.Close className="icon-button drawer-close" aria-label="Close navigation">
                   <X size={18} />
                 </Dialog.Close>
-                <Navigation onNavigate={() => setMobileOpen(false)} />
+                <Navigation {...navigationProps} onNavigate={() => setMobileOpen(false)} />
               </ModalContent>
             </Dialog.Root>
             <nav className="breadcrumbs" aria-label="Breadcrumb">
-              <span>{category}</span>
-              <ChevronRight size={14} aria-hidden="true" />
-              <span aria-current="page">{title}</span>
+              {breadcrumbs.map(({ title, path }, index) => (
+                <Fragment key={title}>
+                  {index > 0 && <ChevronRight size={14} aria-hidden="true" />}
+                  {path ? (
+                    <Link to={path}>{title}</Link>
+                  ) : (
+                    <span aria-current={index === breadcrumbs.length - 1 ? 'page' : undefined}>
+                      {title}
+                    </span>
+                  )}
+                </Fragment>
+              ))}
             </nav>
             <div className="topbar-actions">
               <SearchDialog open={searchOpen} setOpen={setSearchOpen} />
@@ -285,26 +247,19 @@ export function App() {
           <main className="main-content" id="main-content" tabIndex={-1}>
             <Routes>
               <Route index element={<Overview />} />
-              {tools.map((item) => (
-                <Route
-                  key={item.path}
-                  path={item.path}
-                  element={
-                    item.path === '/visualizer' ? (
-                      <VisualizerWorkspace />
-                    ) : (
-                      <Placeholder {...item} category="Workspace" />
-                    )
-                  }
-                />
-              ))}
-              {topics.map((item) => (
-                <Route
-                  key={item.path}
-                  path={item.path}
-                  element={<Topic key={item.path} {...item} />}
-                />
-              ))}
+              <Route path="/dsa/*" element={<DsaRoute />} />
+              <Route path="/learn/*" element={<LegacyTopic />} />
+              <Route path="/visualizer" element={<Navigate replace to={bubbleSortVisualizer} />} />
+              <Route path="/visualizer/demo" element={<VisualizerWorkspace />} />
+              {tools
+                .filter(({ path }) => path !== '/visualizer')
+                .map((item) => (
+                  <Route
+                    key={item.path}
+                    path={item.path}
+                    element={<Placeholder {...item} category="Tools" />}
+                  />
+                ))}
               {personal.map((item) => (
                 <Route
                   key={item.path}
@@ -318,7 +273,7 @@ export function App() {
                         category="Personal"
                         detail={
                           item.path === '/progress'
-                            ? `0 of ${topics.length} topics completed`
+                            ? `0 of ${curriculum.length} topics completed`
                             : 'No bookmarks yet'
                         }
                       />

@@ -1,4 +1,5 @@
-import { Activity, Grid2X2, ChartNoAxesColumn } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Activity, Grid2X2, ChartNoAxesColumn, Maximize2, Minimize2 } from 'lucide-react';
 import type { ArrayFrame } from '@/execution/trace';
 import { barScale } from './geometry';
 
@@ -8,16 +9,26 @@ export function TraceCanvas({
   frame,
   mode,
   setMode,
+  expanded,
+  onExpand,
+  children,
 }: {
   frame?: ArrayFrame;
   mode: CanvasMode;
   setMode: (mode: CanvasMode) => void;
+  expanded: boolean;
+  onExpand: () => void;
+  children: ReactNode;
 }) {
   const values = (frame?.values ?? []) as readonly number[];
   const scale = barScale(values);
 
   return (
-    <section className="panel studio-canvas" aria-labelledby="studio-canvas-title">
+    <section
+      id="studio-visual-pane"
+      className="studio-canvas"
+      aria-labelledby="studio-canvas-title"
+    >
       <header className="studio-panel-heading">
         <h2 id="studio-canvas-title">
           <Activity size={16} aria-hidden="true" /> Array visualization
@@ -28,6 +39,19 @@ export function TraceCanvas({
           </button>
           <button type="button" aria-pressed={mode === 'cells'} onClick={() => setMode('cells')}>
             <Grid2X2 size={14} aria-hidden="true" /> Cells
+          </button>
+          <button
+            type="button"
+            aria-label={expanded ? 'Exit fullscreen' : 'Fullscreen visualization'}
+            title={expanded ? 'Exit fullscreen' : 'Fullscreen visualization'}
+            onClick={onExpand}
+            aria-pressed={expanded}
+          >
+            {expanded ? (
+              <Minimize2 size={16} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={16} aria-hidden="true" />
+            )}
           </button>
         </div>
       </header>
@@ -88,6 +112,7 @@ export function TraceCanvas({
         )}
         <span>{values.length} values</span>
       </footer>
+      {children}
     </section>
   );
 }

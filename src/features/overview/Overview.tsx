@@ -13,10 +13,11 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { tools } from '@/app/navigation';
-import { learningGroups, topics } from '@/content/topics';
+import { categories, curriculum } from '@/content/dsa';
+import { categoryPath, entryPath, resolveDsaRoute } from '@/content/dsa-routes';
 import { readRecent } from './recent';
 
-const [firstTopic] = topics;
+const firstTopic = { path: '/dsa', title: 'DSA Library', group: 'Curriculum' };
 const toolSummaries = [
   'Inspect execution one step at a time.',
   'Explore operations and internal state.',
@@ -25,9 +26,13 @@ const toolSummaries = [
 ];
 
 export function Overview() {
-  const recent = readRecent()
-    .map((path) => topics.find((topic) => topic.path === path))
-    .filter((topic) => topic !== undefined);
+  const recent = readRecent().map((path) => {
+    const route = resolveDsaRoute(path);
+    if (route?.kind === 'entry')
+      return { path, title: route.entry.name, group: route.category.name };
+    if (route?.kind === 'category') return { path, title: route.category.name, group: 'Category' };
+    return firstTopic;
+  });
   const nextTopic = recent[0] ?? firstTopic;
 
   return (
@@ -102,19 +107,22 @@ export function Overview() {
               Explore the curriculum from fundamentals to advanced techniques.
             </p>
             <div className="panel roadmap">
-              {learningGroups.map(({ name, topics: groupTopics }, index) => (
-                <details key={name} open={index === 0 || undefined}>
+              {categories.map((category, index) => (
+                <details key={category.id} open={index === 0 || undefined}>
                   <summary>
                     <span className="roadmap-number">{String(index + 1).padStart(2, '0')}</span>
-                    <strong>{name}</strong>
-                    <small>{groupTopics.length} topics</small>
+                    <strong>{category.name}</strong>
+                    <small>{category.entries.length} topics</small>
                     <ArrowDown className="roadmap-chevron" size={15} aria-hidden="true" />
                   </summary>
                   <div className="topic-chips">
-                    {groupTopics.map(({ path, title }) => (
-                      <Link key={path} to={path}>
+                    <Link to={categoryPath(category)}>
+                      <ArrowRight size={12} /> Browse category
+                    </Link>
+                    {category.entries.map((entry) => (
+                      <Link key={entry.id} to={entryPath(category, entry)}>
                         <Circle size={9} />
-                        {title}
+                        {entry.name}
                       </Link>
                     ))}
                   </div>
@@ -148,10 +156,10 @@ export function Overview() {
               <Target size={17} /> Learning Progress
             </h2>
             <div className="progress-value">
-              0<span> / {topics.length}</span>
+              0<span> / {curriculum.length}</span>
             </div>
             <p>Topics completed</p>
-            <progress value={0} max={topics.length} aria-label="Topics completed" />
+            <progress value={0} max={curriculum.length} aria-label="Topics completed" />
             <div className="progress-caption">
               <span>Curriculum completion</span>
               <span>0%</span>
@@ -167,12 +175,12 @@ export function Overview() {
             </h2>
             <dl className="topic-counts">
               <div>
-                <dt>Learning tracks</dt>
-                <dd>{learningGroups.length}</dd>
+                <dt>Categories</dt>
+                <dd>{categories.length}</dd>
               </div>
               <div>
                 <dt>Available topics</dt>
-                <dd>{topics.length}</dd>
+                <dd>{curriculum.length}</dd>
               </div>
             </dl>
           </section>

@@ -1,7 +1,5 @@
-import { ArrowLeft, BookOpen, Moon, Sun, type LucideIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { ArrowLeft, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { recordTopic } from '@/features/overview/recent';
 import type { Theme } from '@/features/preferences/theme';
 
 export function Placeholder({
@@ -10,12 +8,16 @@ export function Placeholder({
   description,
   icon: Icon,
   detail,
+  backTo = '/',
+  backLabel = 'Back to overview',
 }: {
   category?: string;
   title: string;
   description: string;
   icon: LucideIcon;
   detail?: string;
+  backTo?: string;
+  backLabel?: string;
 }) {
   return (
     <div className="placeholder-page">
@@ -28,35 +30,10 @@ export function Placeholder({
         <p>{description}</p>
       </header>
       {detail && <p className="placeholder-status">{detail}</p>}
-      <Link to="/" className="text-link">
-        <ArrowLeft size={16} /> Back to overview
+      <Link to={backTo} className="text-link">
+        <ArrowLeft size={16} /> {backLabel}
       </Link>
     </div>
-  );
-}
-
-export function Topic({
-  path,
-  title,
-  description,
-  group,
-}: {
-  path: string;
-  title: string;
-  description: string;
-  group: string;
-}) {
-  useEffect(() => {
-    recordTopic(path);
-  }, [path]);
-  return (
-    <Placeholder
-      category={group}
-      title={title}
-      description={description}
-      icon={BookOpen}
-      detail="Lesson content is planned for a later phase."
-    />
   );
 }
 

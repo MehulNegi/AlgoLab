@@ -17,7 +17,7 @@ export function PlaybackToolbar({
   const source = snapshot?.frame.source;
 
   return (
-    <section className="panel studio-playback" aria-label="Playback">
+    <section className="studio-playback" aria-label="Playback">
       <div className="studio-transport">
         <div className="studio-transport-buttons" role="group" aria-label="Playback controls">
           <IconButton
@@ -84,7 +84,7 @@ export function PlaybackToolbar({
           </span>
           {source && (
             <span className="studio-muted">
-              {source.file ? `${source.file} · ` : ''}Line {source.line}
+              {source.file ? `${source.file} · ` : ''}Executable line {source.line}
             </span>
           )}
         </div>
@@ -93,7 +93,7 @@ export function PlaybackToolbar({
             'Choose an available implementation or load the synthetic demonstration.'}
         </p>
       </div>
-      <p className="studio-shortcuts" id="studio-shortcuts">
+      <p className="sr-only" id="studio-shortcuts">
         Focus the playback workspace for shortcuts <kbd>Space</kbd> play / pause <kbd>←</kbd>
         <kbd>→</kbd> step <kbd>Home</kbd> restart <kbd>End</kbd> finish
       </p>

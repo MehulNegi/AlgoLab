@@ -2,15 +2,39 @@
 
 ## Write and test the implementation
 
-The first developer-authored implementation lives in `src/algorithms/bubble-sort.ts` and exposes this signature:
+The first developer-authored implementation lives in `src/algorithms/sorting/bubble-sort/bubble-sort.ts` and exposes this signature:
 
 ```ts
-import type { ArrayObserver } from './recording';
+import type { ArrayObserver } from '../../recording';
 
 export declare function bubbleSort(values: number[], observe?: ArrayObserver): void;
 ```
 
 Bubble Sort operates on the supplied array in place. The observer is optional, so callers can run the function with just the array. The nine tests in `tests/bubble-sort.test.ts` verify correctness independently from playback. Use this separation when onboarding future developer-authored algorithms.
+
+## Run native correctness tests
+
+Keep each algorithm's language files together under `src/algorithms/<category>/<algorithm>/`. The Bubble Sort Python implementation is `src/algorithms/sorting/bubble-sort/bubble_sort.py`. The Java implementation is `src/algorithms/sorting/bubble-sort/BubbleSort.java`. Both accept a mutable array-like input, update it in place, and return no sorted collection.
+
+From the repository root, run the standard-library Python tests with Python 3.9 or newer:
+
+```sh
+PYTHONPATH=src/algorithms/sorting/bubble-sort python3 -m unittest discover -s tests/python -p 'test_bubble_sort.py' -v
+```
+
+Run the Java harness with a JDK that provides both `javac` and `java`. Use the same JDK for compilation and execution:
+
+```sh
+mkdir -p .build/java/bubble-sort
+javac --release 17 -d .build/java/bubble-sort \
+  src/algorithms/runtimes/java/ArrayObserver.java \
+  src/algorithms/sorting/bubble-sort/BubbleSort.java \
+  tests/java/BubbleSortTest.java tests/java/BubbleSortTraceTest.java
+java -cp .build/java/bubble-sort BubbleSortTest
+java -cp .build/java/bubble-sort BubbleSortTraceTest
+```
+
+Java class files under `.build/` and Python bytecode are ignored by Git. The native suites mirror the nine TypeScript correctness cases and add an all-equal array. Future algorithms can follow the same structure with native tests under `tests/python/` and `tests/java/` and a per-algorithm Java build directory. Keep native correctness tests independent of browser registration and trace instrumentation. Python runs in the browser through Pyodide. Java runs through the native harness and the TeaVM-generated browser module.
 
 ## Record explicit events
 
@@ -29,26 +53,57 @@ const demonstration = recordArrayTrace('synthetic-write', [-2, 0, -2], (_values,
 
 This trace has one write, zero comparisons, zero swaps, and zero reads. Events explicitly drive each counter. A swap contributes one swap. Emit read and write events separately only when they should count as individual operations under your instrumentation.
 
-## Register the implementation
+Run Python trace tests together with the native correctness suite:
 
-Bubble Sort is registered as `implemented` in `src/algorithms/registry.ts`. A future entry can follow its adapter pattern after its correctness tests pass:
-
-```ts
-execute: (input) => recordArrayTrace('bubble-sort', input, bubbleSort);
+```sh
+PYTHONPATH=src/algorithms/sorting/bubble-sort:src/algorithms/runtimes/python python3 -m unittest discover -s tests/python -v
 ```
 
-`AlgorithmRegistration` combines ID, name, category, difficulty, description, input type, default input, and constraints with optional complexity and source metadata. Implemented entries provide `execute(input: number[]): ArrayTrace`. Unimplemented entries have no adapter. The registry rejects duplicate IDs and invalid input bounds or defaults. Adding an entry populates the category selector automatically. The synthetic demo is a separate fixture and stays outside the registry.
+## Register a bundled Python implementation
 
-The visualizer validates the draft and passes a fresh mutable array to the adapter. The returned trace must start with the submitted input in the same order. The engine prepares immutable frames, and the React adapter subscribes to playback updates. Editing the draft preserves a loaded trace until the next successful run.
+1. Write and test a plain Python algorithm in its own directory. Keep an optional observer parameter so normal callers can run it without records.
+2. Emit explicit events through `observe(line, event_type, description, **details)`. Supply the one-based executable line for the operation, its typed event name, and the fields required by the [ArrayTrace contract](EXECUTION-TRACES.md). Emit completion explicitly. The Python recorder creates IDs, snapshots the input, and caps the event count.
+3. Add its ID, raw source, real filename, function name, and constraints to the fixed program map in `src/algorithms/runtimes/python/pyodide.worker.ts`. Share those constraints with the registration. Add the Python implementation slot in `src/algorithms/registry.ts`, using `createPythonAdapter(algorithmId)` and the same raw source used by the Worker.
+4. Where needed, create a guarded clean projection and a test for the executable-to-display mapping. The visualizer reads it from the existing source registration. It needs no per-algorithm or per-language changes.
+
+Use fixture-based native trace tests to verify access counts and source locations. The Python and TypeScript Bubble Sort versions count two array reads per comparison and two more reads plus two writes per exchange. The atomic swap event changes the replay array and increments the swap count. Subsequent write events reflect the actual values assigned. Observer bookkeeping is excluded.
+
+## Register a bundled Java implementation
+
+1. Keep the developer-owned Java source in its algorithm directory. Keep the original callable method and delegate to an overload with a nullable `ArrayObserver`. Native callers can continue using the original method.
+2. Emit through the observer's `variable`, `flag`, `read`, `write`, `pair`, and `note` helpers with one-based Java source locations. Only emit actual operations. Bubble Sort records the first read into `temp`, the second read before the left assignment, the atomic swap after both assignments, and two write events for the actual assigned values. Capturing temporary values for trace events does not add an array access.
+3. Add the file to the compiler includes in `tools/java/pom.xml`, export a fixed entry point with `@JSExport` in `JavaPrograms.java`, and dispatch to the export in `src/algorithms/runtimes/java/trace.ts`. Reuse the trace bridge and validate the algorithm's input limits before making an `Int32Array`. Register the bundled ID with `createJavaAdapter` alongside the same raw Java source that Maven compiles.
+4. Add a guarded clean source projection and tests. Keep locations for observable Java statements, and let the existing source inspector explain unmapped completion or instrumentation lines. Run the native tests, `npm run build:java`, and the generated-module tests.
+
+See [Java build and runtime](MULTI-LANGUAGE-ARCHITECTURE.md#java-build-and-runtime) for the pinned toolchain and CI requirements.
+
+## Register a TypeScript implementation
+
+Bubble Sort has an implemented TypeScript slot in `src/algorithms/registry.ts`. A developer-authored TypeScript implementation can use this pattern after its correctness tests pass:
+
+```ts
+{
+  language: 'typescript',
+  status: 'implemented',
+  runtime: {
+    status: 'available',
+    adapter: createTypeScriptAdapter((input) => recordArrayTrace('bubble-sort', input, bubbleSort)),
+  },
+}
+```
+
+`AlgorithmRegistration` holds shared metadata and an array of language implementations. Each slot owns its adapter, runtime availability, source, and any language-specific input limits. Add a single learning entry with the same stable ID in `src/content/dsa.ts`. Each algorithm contributes at most once to the implementation count. The synthetic demo stays outside the registry.
+
+The workspace validates a submitted input snapshot and asynchronously requests a trace. The TypeScript recorder makes the mutable working copy. The result must start with the submitted input in the same order. Editing a draft preserves the loaded trace until another run succeeds. Switching implementation languages resets the workspace session. See [Multi-language architecture](MULTI-LANGUAGE-ARCHITECTURE.md) for adapter details and future Python and Java paths.
 
 ## Associate real source
 
 For a TypeScript implementation, import its actual text with Vite's `?raw` suffix:
 
 ```ts
-import bubbleSortSource from './bubble-sort.ts?raw';
+import bubbleSortSource from './sorting/bubble-sort/bubble-sort.ts?raw';
 
-// Add to the registration.
+// Add to the TypeScript implementation slot.
 const source = { file: 'bubble-sort.ts', language: 'TypeScript', text: bubbleSortSource } as const;
 ```
 
@@ -63,7 +118,7 @@ Use one-based locations such as `source: { file: 'bubble-sort.ts', line: actualL
 | Trace          | Up to 4,000 events plus the initial frame. Writes must be safe integers within ±1,000,000.                                                        |
 | Trace metadata | Up to 64 named variables, 64 indices in an explicit highlight, and 512 characters per checked text field.                                         |
 
-Adapters run synchronously on the client. The recorder limits emitted events during execution, and the visualizer checks the returned trace before allocating prepared frames. Keep experiments small enough that an individual developer-authored run remains responsive. [Execution engine reference](EXECUTION-TRACES.md)
+The TypeScript runtime adapter exposes an async lifecycle around synchronous client-side execution. The recorder limits emitted events during execution, and the visualizer checks the returned trace before allocating prepared frames. Keep experiments small enough that an individual developer-authored run remains responsive. [Execution engine reference](EXECUTION-TRACES.md)
 
 ## Bubble Sort instrumentation
 
@@ -71,4 +126,4 @@ The observer records `n` at initialization, `i` when a pass begins, and `j` when
 
 Each comparison records two array reads. An exchange records two additional reads and two writes. The swap event applies the exchange atomically during replay, and the following write events record the actual destinations and values without changing the already exchanged frame. The trace limit stays at 4,000 events. At the 24-element limit, there are at most 276 comparisons and 23 passes. With up to nine events per comparison, three per pass, and up to three for initialization, early exit, and completion, the upper bound is 2,556 events.
 
-The source viewer uses the registered raw TypeScript. When editing the implementation, update its one-based line table and run the integration tests. Index highlighting describes the active event. The current contract has no persistent sorted-element state.
+The source viewer uses the selected language’s registered raw source. When editing the implementation, update its one-based line table and run the integration tests. Index highlighting describes the active event. The current contract has no persistent sorted-element state.

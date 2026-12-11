@@ -6,3 +6,9 @@ coverage/
 .DS_Store
 .env*
 !.env.example
+
+# Native algorithm test artifacts
+__pycache__/
+*.pyc
+*.class
+/.build/

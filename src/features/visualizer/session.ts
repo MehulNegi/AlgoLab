@@ -2,8 +2,11 @@ import {
   MAX_ABSOLUTE_VALUE,
   MAX_INPUT_SIZE,
   validateInput,
+  getImplementation,
+  implementationMessage,
   type AlgorithmRegistration,
 } from '@/algorithms/registry';
+import type { LanguageId } from '@/algorithms/languages';
 import { MAX_TRACE_EVENTS } from '@/algorithms/recording';
 import { prepareArrayTrace } from '@/execution/interpreter';
 import type { ArrayTrace, PreparedArrayTrace } from '@/execution/trace';
@@ -64,10 +67,100 @@ export function prepareVisualizerTrace(
   return prepareArrayTrace(raw);
 }
 
-export function runRegisteredAlgorithm(entry: AlgorithmRegistration, input: readonly number[]) {
-  if (entry.availability === 'unimplemented') {
-    throw new Error(`${entry.name} has no registered implementation.`);
+export async function runRegisteredAlgorithm(
+  entry: AlgorithmRegistration,
+  input: readonly number[],
+  {
+    language = 'typescript',
+    signal = new AbortController().signal,
+    onPhase,
+  }: {
+    language?: LanguageId;
+    signal?: AbortSignal;
+    onPhase?: (phase: 'loading' | 'running') => void;
+  } = {},
+): Promise<PreparedArrayTrace> {
+  const implementation = getImplementation(entry, language);
+  if (implementation.status !== 'implemented' || implementation.runtime.status !== 'available') {
+    throw new Error(implementationMessage(implementation));
   }
-  validateInput(input, entry.constraints);
-  return prepareVisualizerTrace(entry.execute([...input]), input);
+  signal.throwIfAborted();
+  const submitted = Object.freeze([...input]);
+  validateInput(submitted, implementation.constraints ?? entry.constraints);
+
+  const { adapter } = implementation.runtime;
+  if (!adapter.isReady?.()) onPhase?.('loading');
+  signal.throwIfAborted();
+  const session = await adapter.initialize(signal);
+  let disposal: Promise<void> | undefined;
+  const dispose = () => {
+    disposal ??= Promise.resolve().then(() => session.dispose());
+    return disposal;
+  };
+  const disposeAborted = () => {
+    void dispose().catch(() => {});
+  };
+  signal.addEventListener('abort', disposeAborted, { once: true });
+  try {
+    signal.throwIfAborted();
+    onPhase?.('running');
+    signal.throwIfAborted();
+    const raw = await session.execute(submitted, signal);
+    signal.throwIfAborted();
+    const trace = prepareVisualizerTrace(raw, submitted);
+    await dispose();
+    signal.throwIfAborted();
+    return trace;
+  } catch (error) {
+    await dispose().catch(() => {});
+    throw error;
+  } finally {
+    signal.removeEventListener('abort', disposeAborted);
+  }
+}
+
+export type ExecutionUpdate =
+  | { status: 'idle' | 'loading' | 'running' }
+  | { status: 'success'; trace: PreparedArrayTrace }
+  | { status: 'error'; message: string };
+
+/** Retire obsolete work even if a runtime cannot interrupt it. */
+export function createExecutionRequest() {
+  let current: AbortController | undefined;
+  function cancel() {
+    const pending = current;
+    current = undefined;
+    pending?.abort();
+  }
+  return {
+    cancel,
+    async start(
+      entry: AlgorithmRegistration,
+      input: readonly number[],
+      language: LanguageId,
+      update: (state: ExecutionUpdate) => void,
+    ) {
+      cancel();
+      const request = new AbortController();
+      current = request;
+      const publish = (state: ExecutionUpdate) => {
+        if (current === request) update(state);
+      };
+      try {
+        const trace = await runRegisteredAlgorithm(entry, input, {
+          language,
+          signal: request.signal,
+          onPhase: (status) => publish({ status }),
+        });
+        publish({ status: 'success', trace });
+      } catch (error) {
+        publish({
+          status: 'error',
+          message: error instanceof Error ? error.message : 'Execution failed.',
+        });
+      } finally {
+        if (current === request) current = undefined;
+      }
+    },
+  };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bubbleSort } from '@/algorithms/bubble-sort';
+import { bubbleSort } from '@/algorithms/sorting/bubble-sort/bubble-sort';
 import { MAX_TRACE_EVENTS, recordArrayTrace } from '@/algorithms/recording';
-import { algorithmRegistry } from '@/algorithms/registry';
+import { algorithmRegistry, getImplementation } from '@/algorithms/registry';
 import { prepareArrayTrace } from '@/execution/interpreter';
 import type { ArrayEvent } from '@/execution/trace';
 import { runRegisteredAlgorithm } from '@/features/visualizer/session';
@@ -93,10 +93,10 @@ describe('Bubble Sort execution integration', () => {
     });
   });
 
-  it('runs the registered implementation on reverse-sorted input without mutating submitted data', () => {
+  it('runs the registered implementation on reverse-sorted input without mutating submitted data', async () => {
     const input = Object.freeze([5, 4, 3, 2, 1]);
-    expect(registration.availability).toBe('implemented');
-    const trace = runRegisteredAlgorithm(registration, input);
+    expect(getImplementation(registration, 'typescript').status).toBe('implemented');
+    const trace = await runRegisteredAlgorithm(registration, input);
     expect(input).toEqual([5, 4, 3, 2, 1]);
     expect(trace.initialInput).toEqual(input);
     expect(trace.frameAt(trace.finalStep)).toMatchObject({
@@ -112,21 +112,23 @@ describe('Bubble Sort execution integration', () => {
     expect(trace.frameAt(swap + 2).values).toEqual(trace.frameAt(swap).values);
   });
 
-  it('keeps reverse-sorted maximum input within the recorder limit', () => {
+  it('keeps reverse-sorted maximum input within the recorder limit', async () => {
     const size = registration.constraints.maxSize;
     const input = Array.from({ length: size }, (_, index) => size - index);
-    const trace = runRegisteredAlgorithm(registration, input);
+    const trace = await runRegisteredAlgorithm(registration, input);
     const pairs = (size * (size - 1)) / 2;
     expect(trace.finalStep).toBeLessThan(MAX_TRACE_EVENTS);
     expect(trace.frameAt(trace.finalStep).metrics).toMatchObject({
       comparisons: pairs,
       swaps: pairs,
     });
-    expect(() => runRegisteredAlgorithm(registration, [size + 1, ...input])).toThrow(RangeError);
+    await expect(runRegisteredAlgorithm(registration, [size + 1, ...input])).rejects.toThrow(
+      RangeError,
+    );
   });
 
   it('maps observed events to their actual statements in the registered raw source', () => {
-    const source = registration.source!;
+    const source = getImplementation(registration, 'typescript').source!;
     expect(source.file).toBe('bubble-sort.ts');
     const lines = source.text.split(/\r?\n/);
     const raw = recordArrayTrace('source-lines', [2, 1, 3], bubbleSort);
