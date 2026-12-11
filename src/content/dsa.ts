@@ -59,6 +59,59 @@ export const bubbleSortTopic = {
   ],
 } as const satisfies CurriculumEntry;
 
+export const selectionSortTopic = {
+  id: 'selection-sort',
+  name: 'Selection Sort',
+  kind: 'algorithm',
+  description:
+    'Each pass grows the sorted prefix by one position. The unsorted suffix is scanned for its minimum, which belongs at the next prefix position. A pass without a swap only confirms that one position is correct, so the remaining suffix still needs to be checked.',
+  prerequisites: ['arrays'],
+  practice: [
+    {
+      title: 'Selection Sort',
+      provider: 'GeeksforGeeks',
+      description: 'Practice writing an ascending in-place Selection Sort.',
+      href: 'https://www.geeksforgeeks.org/problems/selection-sort/1',
+    },
+    {
+      title: 'Sort an Array',
+      provider: 'LeetCode',
+      description:
+        'Compare the quadratic comparison count against a challenge that requires O(n log n) time.',
+      href: 'https://leetcode.com/problems/sort-an-array/',
+    },
+  ],
+} as const satisfies CurriculumEntry;
+
+export const insertionSortTopic = {
+  id: 'insertion-sort',
+  name: 'Insertion Sort',
+  kind: 'algorithm',
+  description:
+    'Before each pass, the prefix to the left of the key is sorted. The pass saves the key separately, shifts larger values one place right, then inserts the key if its position changed. Temporary duplicates in the array are expected while the key is saved. Equal values retain their relative order because only strictly larger values shift. Each shift removes one inversion, a pair of values in reverse order, so nearly sorted inputs require less work. A key already in place needs no final write.',
+  prerequisites: ['arrays'],
+  practice: [
+    {
+      title: 'Insertion Sort – Part 1',
+      provider: 'HackerRank',
+      description: 'Follow the intermediate array states while inserting a single key.',
+      href: 'https://www.hackerrank.com/challenges/insertionsort1/problem',
+    },
+    {
+      title: 'Insertion Sort – Part 2',
+      provider: 'HackerRank',
+      description: 'Check the array after each completed pass.',
+      href: 'https://www.hackerrank.com/challenges/insertionsort2/problem',
+    },
+    {
+      title: 'Insertion Sort Advanced Analysis',
+      provider: 'HackerRank',
+      description: 'Relate shift counts to input order.',
+      href: 'https://www.hackerrank.com/challenges/49/problem',
+    },
+  ],
+} as const satisfies CurriculumEntry;
+
 export const sortingCategory = {
   id: 'sorting',
   slug: 'sorting',
@@ -69,18 +122,8 @@ export const sortingCategory = {
     'Order collections and compare how sorting strategies trade time, space, and stability.',
   entries: [
     bubbleSortTopic,
-    entry(
-      'selection-sort',
-      'Selection Sort',
-      'algorithm',
-      'Study sorting by repeatedly selecting an extreme value.',
-    ),
-    entry(
-      'insertion-sort',
-      'Insertion Sort',
-      'algorithm',
-      'Study how a sorted prefix grows as values are inserted.',
-    ),
+    selectionSortTopic,
+    insertionSortTopic,
     entry(
       'merge-sort',
       'Merge Sort',

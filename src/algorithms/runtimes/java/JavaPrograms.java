@@ -12,13 +12,27 @@ public final class JavaPrograms {
 
     @JSExport
     public static void traceBubbleSort(int[] values, Listener listener, int maxEvents) {
+        BubbleSort.bubbleSort(values, limitedObserver(listener, maxEvents));
+    }
+
+    @JSExport
+    public static void traceSelectionSort(int[] values, Listener listener, int maxEvents) {
+        SelectionSort.selectionSort(values, limitedObserver(listener, maxEvents));
+    }
+
+    @JSExport
+    public static void traceInsertionSort(int[] values, Listener listener, int maxEvents) {
+        InsertionSort.insertionSort(values, limitedObserver(listener, maxEvents));
+    }
+
+    private static ArrayObserver limitedObserver(Listener listener, int maxEvents) {
         int[] count = {0};
-        BubbleSort.bubbleSort(values, (line, type, description, index, second, name, value, booleanValue) -> {
+        return (line, type, description, index, second, name, value, booleanValue) -> {
             if (count[0] >= maxEvents) {
                 throw new IllegalStateException("Java trace event limit reached.");
             }
             count[0]++;
             listener.emit(line, type, description, index, second, name, value, booleanValue);
-        });
+        };
     }
 }

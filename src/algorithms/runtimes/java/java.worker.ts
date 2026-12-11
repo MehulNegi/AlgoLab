@@ -1,5 +1,5 @@
 import moduleUrl from '../../../../.build/teavm/javascript/algolab-java.mjs?url&no-inline';
-import { runJavaProgram, type JavaPrograms } from './trace';
+import { hasJavaPrograms, runJavaProgram, type JavaPrograms } from './trace';
 import type { WorkerReply, WorkerRequest } from '../worker-protocol';
 
 let programs: JavaPrograms | undefined;
@@ -12,10 +12,10 @@ self.addEventListener('message', async ({ data }: MessageEvent<WorkerRequest>) =
   try {
     if (data.type === 'initialize') {
       const loaded: Partial<JavaPrograms> = await import(/* @vite-ignore */ moduleUrl);
-      if (typeof loaded.traceBubbleSort !== 'function') {
+      if (!hasJavaPrograms(loaded)) {
         throw new Error('The Java module is missing its bundled entry point.');
       }
-      programs = { traceBubbleSort: loaded.traceBubbleSort };
+      programs = loaded;
       send({ id: data.id, type: 'ready' });
     } else if (data.type === 'execute') {
       if (!programs) throw new Error('Java runtime is not initialized.');

@@ -172,12 +172,6 @@
 .dsa-detail-tabs a:hover {
   color: var(--text);
 }
-.dsa-overview-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(230px, 1fr);
-  gap: var(--space-3);
-  align-items: start;
-}
 .dsa-detail-section {
   display: grid;
   gap: var(--space-3);
@@ -235,8 +229,7 @@
   }
 }
 @media (max-width: 550px) {
-  .dsa-category-grid,
-  .dsa-overview-columns {
+  .dsa-category-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .dsa-entry-list li > a {

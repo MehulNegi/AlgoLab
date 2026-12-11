@@ -36,6 +36,48 @@ java -cp .build/java/bubble-sort BubbleSortTraceTest
 
 Java class files under `.build/` and Python bytecode are ignored by Git. The native suites mirror the nine TypeScript correctness cases and add an all-equal array. Future algorithms can follow the same structure with native tests under `tests/python/` and `tests/java/` and a per-algorithm Java build directory. Keep native correctness tests independent of browser registration and trace instrumentation. Python runs in the browser through Pyodide. Java runs through the native harness and the TeaVM-generated browser module.
 
+## Selection Sort correctness exercises
+
+The three developer-owned implementations under `src/algorithms/sorting/selection-sort/` are executable in the visualizer. Run each correctness suite independently from the repository root:
+
+```sh
+npx vitest run tests/selection-sort.test.ts
+PYTHONPATH=src/algorithms/sorting/selection-sort python3 -m unittest discover -s tests/python -p 'test_selection_sort.py' -v
+mkdir -p .build/java/selection-sort
+javac --release 17 -d .build/java/selection-sort \
+  src/algorithms/runtimes/java/ArrayObserver.java \
+  src/algorithms/sorting/selection-sort/SelectionSort.java tests/java/SelectionSortTest.java
+java -cp .build/java/selection-sort SelectionSortTest
+```
+
+Plain `npm test` runs the TypeScript correctness suite and the integration tests. For Selection Sort, the existing trace recorder counts two reads per comparison and two additional reads and two writes per real swap. The minimum-index variable and highlight events add no array operations. A pass with the minimum already in place records completion without a swap. In the inspector, `minIndex` identifies the current candidate even when a comparison highlights two indices.
+
+Adding Selection Sort required three observer integrations and source projections, a registry entry, an entry in each Worker’s bundled dispatch, and one TeaVM compiler include. The Java bridge now accepts the existing highlight event. The execution engine, Worker lifecycle, and playback controls serve both algorithms. As the catalogue grows, a shared manifest could consolidate bundled IDs, limits, and source filenames. Source-location validation could also be centralized across languages.
+
+## Insertion Sort correctness exercises
+
+The three executable implementations live in `src/algorithms/sorting/insertion-sort/`. The exercises check the caller's array after each call. Run them independently from the repository root:
+
+```sh
+npx vitest run tests/insertion-sort.test.ts
+PYTHONPATH=src/algorithms/sorting/insertion-sort python3 -m unittest discover -s tests/python -p 'test_insertion_sort.py' -v
+mkdir -p .build/java/insertion-sort
+javac --release 17 -d .build/java/insertion-sort \
+  src/algorithms/runtimes/java/ArrayObserver.java \
+  src/algorithms/sorting/insertion-sort/InsertionSort.java tests/java/InsertionSortTest.java
+java -cp .build/java/insertion-sort InsertionSortTest
+```
+
+Plain `npm test` includes the Insertion Sort correctness and trace suites. To run all native Python suites:
+
+```sh
+PYTHONPATH=src/algorithms/sorting/bubble-sort:src/algorithms/sorting/selection-sort:src/algorithms/sorting/insertion-sort:src/algorithms/runtimes/python python3 -m unittest discover -s tests/python -v
+```
+
+Insertion Sort uses a one-index comparison for the array operand against its saved `key`. A successful rightward copy emits a `shift` after the separate read. The interpreter applies the destination write on the shift frame, so no additional write event is needed. Inserting the saved key emits a normal write. When the position is unchanged, the pass records a note and leaves writes unchanged. The comparison observer sits behind the original short-circuit boundary check.
+
+For `[5, 3, 4, 1, 2]`, the four passes make 1, 2, 3, and 4 element comparisons. The last pass compares the saved 2 with 1 after three shifts. Including that terminating comparison gives 10 comparisons, 8 shifts, 22 reads, 12 writes, and zero swaps.
+
 ## Record explicit events
 
 The optional `ArrayObserver` accepts an `ArrayEvent`. Emit only operations that your implementation performs, in execution order. Give each event a unique step ID within the run. The recorder reserves the ID `initial` for its initial frame.
@@ -56,7 +98,7 @@ This trace has one write, zero comparisons, zero swaps, and zero reads. Events e
 Run Python trace tests together with the native correctness suite:
 
 ```sh
-PYTHONPATH=src/algorithms/sorting/bubble-sort:src/algorithms/runtimes/python python3 -m unittest discover -s tests/python -v
+PYTHONPATH=src/algorithms/sorting/bubble-sort:src/algorithms/runtimes/python python3 -m unittest discover -s tests/python -p 'test_bubble_sort*.py' -v
 ```
 
 ## Register a bundled Python implementation
@@ -127,3 +169,9 @@ The observer records `n` at initialization, `i` when a pass begins, and `j` when
 Each comparison records two array reads. An exchange records two additional reads and two writes. The swap event applies the exchange atomically during replay, and the following write events record the actual destinations and values without changing the already exchanged frame. The trace limit stays at 4,000 events. At the 24-element limit, there are at most 276 comparisons and 23 passes. With up to nine events per comparison, three per pass, and up to three for initialization, early exit, and completion, the upper bound is 2,556 events.
 
 The source viewer uses the selected language’s registered raw source. When editing the implementation, update its one-based line table and run the integration tests. Index highlighting describes the active event. The current contract has no persistent sorted-element state.
+
+## Add an algorithm lesson
+
+Add an `AlgorithmLesson` keyed by the catalogue ID in `src/content/lessons/` and register it in the lesson lookup. Supply the summary, teaching sections, illustrative array snapshots, guided input and checkpoints, quiz questions, and related catalogue IDs. The shared Overview owns headings, layout, controls, and navigation. Prerequisites and complexity facts come from the catalogue and registry.
+
+Use semantic frame predicates for checkpoints, such as the first comparison or a change in an observed variable. Choose checkpoints in execution order and use a small input. The Overview runs the registered TypeScript implementation, validates the trace, and shows only the curated frames through the existing playback controller. Test that each predicate still matches after changes to trace instrumentation. Quiz choices need one correct answer and feedback for every option.

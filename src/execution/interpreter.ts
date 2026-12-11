@@ -127,13 +127,18 @@ function interpretEvent(
   let highlights = noHighlights;
   const index = (value: unknown) => indexAt(value, previous.values.length, location);
   const count = (metric: keyof typeof metrics) => {
-    metrics = Object.freeze({ ...metrics, [metric]: metrics[metric] + 1 });
+    metrics = Object.freeze({ ...metrics, [metric]: (metrics[metric] ?? 0) + 1 });
   };
 
   switch (operation) {
     case 'compare':
     case 'swap': {
       const indices = list(event.indices, location);
+      if (operation === 'compare' && indices.length === 1) {
+        highlights = Object.freeze([index(indices[0])]);
+        count('comparisons');
+        break;
+      }
       if (indices.length !== 2) throw new TraceValidationError(location, 'expected two indices');
       const left = index(indices[0]);
       const right = index(indices[1]);
@@ -159,6 +164,20 @@ function interpretEvent(
       values = Object.freeze(next);
       highlights = Object.freeze([target]);
       count('writes');
+      break;
+    }
+    case 'shift': {
+      const from = index(event.from);
+      const to = index(event.to);
+      if (to !== from + 1) {
+        throw new TraceValidationError(location, 'expected a shift one position to the right');
+      }
+      const next = [...values];
+      next[to] = values[from];
+      values = Object.freeze(next);
+      highlights = Object.freeze([from, to]);
+      count('writes');
+      count('shifts');
       break;
     }
     case 'highlight':

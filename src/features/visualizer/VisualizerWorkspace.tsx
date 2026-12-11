@@ -69,6 +69,8 @@ interface PanelProps {
 }
 
 function WorkspacePanels({
+  entry,
+
   implementation,
   mode,
   setMode,
@@ -160,7 +162,7 @@ function WorkspacePanels({
       aria-keyshortcuts={trace ? 'Space ArrowLeft ArrowRight Home End' : undefined}
       onKeyDown={onShortcut}
     >
-      <MetricsStrip frame={frame} />
+      <MetricsStrip frame={frame} metrics={entry?.displayedMetrics} />
       <div
         ref={panes}
         className="studio-panes"

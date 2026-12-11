@@ -37,11 +37,17 @@ describe('DSA catalogue', () => {
 
   it('joins executable algorithms by ID and counts availability independently from curricular topics', () => {
     expect(executableEntry(bubbleSortTopic)).toBe(algorithmRegistry.get('bubble-sort'));
-    expect(implementationProgress(sortingCategory)).toEqual({ total: 5, implemented: 1 });
+    expect(implementationProgress(sortingCategory)).toEqual({ total: 5, implemented: 3 });
     const arrays = categories.find(({ id }) => id === 'arrays-and-strings')!;
     expect(implementationProgress(arrays)).toEqual({ total: 0, implemented: 0 });
     expect(executableEntry({ ...bubbleSortTopic, kind: 'technique' })).toBeUndefined();
-    expect(executableEntry(sortingCategory.entries[1])).toBeUndefined();
+    expect(executableEntry(sortingCategory.entries[1])).toBe(
+      algorithmRegistry.get('selection-sort'),
+    );
+    expect(executableEntry(sortingCategory.entries[2])).toBe(
+      algorithmRegistry.get('insertion-sort'),
+    );
+    expect(executableEntry(sortingCategory.entries[3])).toBeUndefined();
     expect(
       algorithmRegistry.entries.every(({ id }) =>
         curriculum.some(({ entry }) => entry.id === id && entry.kind === 'algorithm'),

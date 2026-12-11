@@ -33,6 +33,8 @@
           <includes>
             <include>runtimes/java/*.java</include>
             <include>sorting/bubble-sort/BubbleSort.java</include>
+            <include>sorting/selection-sort/SelectionSort.java</include>
+            <include>sorting/insertion-sort/InsertionSort.java</include>
           </includes>
         </configuration>
       </plugin>

@@ -14,7 +14,9 @@ interface StepMetadata {
 
 export type ArrayEvent = StepMetadata &
   (
-    | { readonly type: 'compare' | 'swap'; readonly indices: readonly [number, number] }
+    | { readonly type: 'compare'; readonly indices: readonly [number] | readonly [number, number] }
+    | { readonly type: 'shift'; readonly from: number; readonly to: number }
+    | { readonly type: 'swap'; readonly indices: readonly [number, number] }
     | { readonly type: 'read'; readonly index: number }
     | { readonly type: 'write'; readonly index: number; readonly value: TraceValue }
     | { readonly type: 'highlight'; readonly indices: readonly number[] }
@@ -38,6 +40,7 @@ export interface ExecutionMetrics {
   readonly swaps: number;
   readonly reads: number;
   readonly writes: number;
+  readonly shifts?: number;
 }
 
 export interface ArrayFrame {

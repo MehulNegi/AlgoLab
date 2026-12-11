@@ -1,3 +1,16 @@
+import type { ExecutionMetrics } from '@/execution/trace';
+import { insertionSort } from './sorting/insertion-sort/insertion-sort';
+import insertionTypeScript from './sorting/insertion-sort/insertion-sort.ts?raw';
+import insertionPython from './sorting/insertion-sort/insertion_sort.py?raw';
+import insertionJava from './sorting/insertion-sort/InsertionSort.java?raw';
+import { insertionSortDisplay } from './sorting/insertion-sort/insertion-sort-display';
+import { insertionSortLimits } from './sorting/insertion-sort/limits';
+import { selectionSort } from './sorting/selection-sort/selection-sort';
+import selectionTypeScript from './sorting/selection-sort/selection-sort.ts?raw';
+import selectionPython from './sorting/selection-sort/selection_sort.py?raw';
+import selectionJava from './sorting/selection-sort/SelectionSort.java?raw';
+import { selectionSortDisplay } from './sorting/selection-sort/selection-sort-display';
+import { selectionSortLimits } from './sorting/selection-sort/limits';
 import { createPythonAdapter } from './runtimes/python/adapter';
 import { createJavaAdapter } from './runtimes/java/adapter';
 import { bubbleSortLimits } from './sorting/bubble-sort/limits';
@@ -8,7 +21,12 @@ import javaSource from './sorting/bubble-sort/BubbleSort.java?raw';
 import { languages, type LanguageId } from './languages';
 import type { RuntimeAdapter } from './runtimes/runtime';
 import { createTypeScriptAdapter } from './runtimes/typescript';
-import { bubbleSortTopic, sortingCategory } from '@/content/dsa';
+import {
+  bubbleSortTopic,
+  selectionSortTopic,
+  insertionSortTopic,
+  sortingCategory,
+} from '@/content/dsa';
 import { bubbleSort } from './sorting/bubble-sort/bubble-sort';
 import bubbleSortSource from './sorting/bubble-sort/bubble-sort.ts?raw';
 import { recordArrayTrace } from './recording';
@@ -44,6 +62,7 @@ export interface AlgorithmDefinition {
   readonly inputType: 'integer-array';
   readonly defaultInput: readonly number[];
   readonly constraints: InputConstraints;
+  readonly displayedMetrics?: readonly (keyof ExecutionMetrics)[];
   readonly complexity?: {
     readonly best?: string;
     readonly average?: string;
@@ -52,6 +71,8 @@ export interface AlgorithmDefinition {
     readonly stable?: boolean;
     readonly inPlace?: boolean;
     readonly adaptive?: boolean;
+    readonly comparisons?: string;
+    readonly maxSwaps?: string;
   };
 }
 
@@ -232,5 +253,126 @@ export const algorithmRegistry = createAlgorithmRegistry([
     inputType: 'integer-array',
     defaultInput: [12, 7, 24, -4, 0, 9],
     constraints: bubbleSortLimits,
+  },
+  {
+    id: selectionSortTopic.id,
+    name: selectionSortTopic.name,
+    category: sortingCategory.name,
+    difficulty: 'Beginner',
+    description: selectionSortTopic.description,
+    complexity: {
+      best: 'O(n²)',
+      average: 'O(n²)',
+      worst: 'O(n²)',
+      space: 'O(1) excluding trace recording',
+      stable: false,
+      inPlace: true,
+      adaptive: false,
+      comparisons: 'n(n − 1)/2',
+      maxSwaps: 'n − 1 for nonempty inputs',
+    },
+    implementations: [
+      {
+        language: 'typescript',
+        status: 'implemented',
+        source: {
+          file: 'selection-sort.ts',
+          language: 'TypeScript',
+          text: selectionTypeScript,
+          algorithmView: selectionSortDisplay(selectionTypeScript, 'typescript'),
+        },
+        runtime: {
+          status: 'available',
+          adapter: createTypeScriptAdapter((input) =>
+            recordArrayTrace(selectionSortTopic.id, input, selectionSort),
+          ),
+        },
+      },
+      {
+        language: 'python',
+        status: 'implemented',
+        source: {
+          file: 'selection_sort.py',
+          language: 'Python',
+          text: selectionPython,
+          algorithmView: selectionSortDisplay(selectionPython, 'python'),
+        },
+        runtime: { status: 'available', adapter: createPythonAdapter(selectionSortTopic.id) },
+      },
+      {
+        language: 'java',
+        status: 'implemented',
+        source: {
+          file: 'SelectionSort.java',
+          language: 'Java',
+          text: selectionJava,
+          algorithmView: selectionSortDisplay(selectionJava, 'java'),
+        },
+        runtime: { status: 'available', adapter: createJavaAdapter(selectionSortTopic.id) },
+      },
+    ],
+    inputType: 'integer-array',
+    defaultInput: [64, 25, 12, 22, 11],
+    constraints: selectionSortLimits,
+  },
+  {
+    id: insertionSortTopic.id,
+    name: insertionSortTopic.name,
+    category: sortingCategory.name,
+    difficulty: 'Beginner',
+    description: insertionSortTopic.description,
+    complexity: {
+      best: 'O(n)',
+      average: 'O(n²)',
+      worst: 'O(n²)',
+      space: 'O(1) excluding trace recording',
+      stable: true,
+      inPlace: true,
+      adaptive: true,
+    },
+    implementations: [
+      {
+        language: 'typescript',
+        status: 'implemented',
+        source: {
+          file: 'insertion-sort.ts',
+          language: 'TypeScript',
+          text: insertionTypeScript,
+          algorithmView: insertionSortDisplay(insertionTypeScript, 'typescript'),
+        },
+        runtime: {
+          status: 'available',
+          adapter: createTypeScriptAdapter((input) =>
+            recordArrayTrace(insertionSortTopic.id, input, insertionSort),
+          ),
+        },
+      },
+      {
+        language: 'python',
+        status: 'implemented',
+        source: {
+          file: 'insertion_sort.py',
+          language: 'Python',
+          text: insertionPython,
+          algorithmView: insertionSortDisplay(insertionPython, 'python'),
+        },
+        runtime: { status: 'available', adapter: createPythonAdapter(insertionSortTopic.id) },
+      },
+      {
+        language: 'java',
+        status: 'implemented',
+        source: {
+          file: 'InsertionSort.java',
+          language: 'Java',
+          text: insertionJava,
+          algorithmView: insertionSortDisplay(insertionJava, 'java'),
+        },
+        runtime: { status: 'available', adapter: createJavaAdapter(insertionSortTopic.id) },
+      },
+    ],
+    displayedMetrics: ['comparisons', 'shifts', 'reads', 'writes'],
+    inputType: 'integer-array',
+    defaultInput: [5, 3, 4, 1, 2],
+    constraints: insertionSortLimits,
   },
 ]);

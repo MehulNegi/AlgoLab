@@ -113,13 +113,19 @@ export function SourcePanel({
   );
 }
 
-export function MetricsStrip({ frame }: { frame?: ArrayFrame }) {
+export function MetricsStrip({
+  frame,
+  metrics = ['comparisons', 'swaps', 'reads', 'writes'],
+}: {
+  frame?: ArrayFrame;
+  metrics?: readonly (keyof ArrayFrame['metrics'])[];
+}) {
   return (
     <dl className="studio-metrics" aria-label="Cumulative metrics">
-      {(['comparisons', 'swaps', 'reads', 'writes'] as const).map((metric) => (
+      {metrics.map((metric) => (
         <div key={metric}>
           <dt>{metric}</dt>
-          <dd>{frame?.metrics[metric] ?? '—'}</dd>
+          <dd>{frame ? (frame.metrics[metric] ?? 0) : '—'}</dd>
         </div>
       ))}
     </dl>
@@ -328,6 +334,8 @@ export function AlgorithmFacts({ entry }: { entry?: AlgorithmDefinition }) {
     ['Average-case time', entry?.complexity?.average],
     ['Worst-case time', entry?.complexity?.worst],
     ['Auxiliary space', entry?.complexity?.space],
+    ['Comparisons', entry?.complexity?.comparisons],
+    ['Maximum swaps', entry?.complexity?.maxSwaps],
     ['Stable', entry?.complexity?.stable],
     ['In-place', entry?.complexity?.inPlace],
     ['Adaptive', entry?.complexity?.adaptive],

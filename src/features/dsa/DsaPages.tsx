@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, FlaskConical, LibraryBig } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -30,13 +30,15 @@ import {
   writePreferredLanguage,
 } from './languagePreference';
 import { recordTopic } from '@/features/overview/recent';
-import { AlgorithmFacts, SourcePanel } from '@/features/visualizer/ExecutionPanels';
+import { SourcePanel } from '@/features/visualizer/ExecutionPanels';
 import type { SourceView } from '@/features/visualizer/source';
 import { VisualizerWorkspace } from '@/features/visualizer/VisualizerWorkspace';
 import { Placeholder } from '@/routes/pages';
 import { executableEntry, implementationProgress } from './catalogue';
 import { categoryIcons } from './icons';
 import './dsa.css';
+
+const AlgorithmOverview = lazy(() => import('./lesson/AlgorithmOverview'));
 
 function CategoryIcon({ category }: { category: DsaCategory }) {
   const Icon = categoryIcons[category.icon];
@@ -253,9 +255,6 @@ function EntryPage({ category, entry }: { category: DsaCategory; entry: Curricul
     }
     navigate({ pathname: path, search: detailSearch(selected, next) });
   }
-  const prerequisites = curriculum.filter(({ entry: item }) =>
-    entry.prerequisites?.includes(item.id),
-  );
 
   return (
     <div
@@ -291,35 +290,20 @@ function EntryPage({ category, entry }: { category: DsaCategory; entry: Curricul
         <LanguageSelection implementation={implementation} select={selectLanguage} />
       )}
       {selected === 'overview' && (
-        <div className="dsa-overview-columns">
-          <section className="panel dsa-detail-section" aria-labelledby="entry-overview">
-            <h2 id="entry-overview">Overview</h2>
-            <p>{entry.description}</p>
-            {prerequisites.length > 0 && (
-              <>
-                <h3>Prerequisites</h3>
-                <ul>
-                  {prerequisites.map(({ category, entry }) => (
-                    <li key={entry.id}>
-                      <Link className="text-link" to={entryPath(category, entry)}>
-                        {entry.name} <ArrowRight size={14} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {!registration && (
-              <p className="dsa-muted">Implementation and lesson materials are planned.</p>
-            )}
-          </section>
-          {registration?.complexity && (
-            <section className="panel dsa-detail-section" aria-labelledby="entry-complexity">
-              <h2 id="entry-complexity">Complexity and properties</h2>
-              <AlgorithmFacts entry={registration} />
-            </section>
-          )}
-        </div>
+        <Suspense
+          fallback={
+            <p className="dsa-muted" role="status">
+              Loading overview…
+            </p>
+          }
+        >
+          <AlgorithmOverview
+            category={category}
+            entry={entry}
+            registration={registration}
+            language={language}
+          />
+        </Suspense>
       )}
       {selected === 'visualize' &&
         (algorithm ? (

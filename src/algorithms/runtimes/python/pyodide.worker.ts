@@ -1,3 +1,7 @@
+import insertionSort from '../../sorting/insertion-sort/insertion_sort.py?raw';
+import { insertionSortLimits } from '../../sorting/insertion-sort/limits';
+import selectionSort from '../../sorting/selection-sort/selection_sort.py?raw';
+import { selectionSortLimits } from '../../sorting/selection-sort/limits';
 import bubbleSort from '../../sorting/bubble-sort/bubble_sort.py?raw';
 import { bubbleSortLimits } from '../../sorting/bubble-sort/limits';
 import recorder from './recording.py?raw';
@@ -20,6 +24,24 @@ const programs = new Map([
       filename: 'bubble_sort.py',
       functionName: 'bubble_sort',
       limits: bubbleSortLimits,
+    },
+  ],
+  [
+    'selection-sort',
+    {
+      source: selectionSort,
+      filename: 'selection_sort.py',
+      functionName: 'selection_sort',
+      limits: selectionSortLimits,
+    },
+  ],
+  [
+    'insertion-sort',
+    {
+      source: insertionSort,
+      filename: 'insertion_sort.py',
+      functionName: 'insertion_sort',
+      limits: insertionSortLimits,
     },
   ],
 ]);

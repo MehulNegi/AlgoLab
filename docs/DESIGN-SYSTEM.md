@@ -23,3 +23,9 @@ Keep algorithm selection and input actions in compact rows with generator settin
 ## DSA library
 
 Use category cards for the library and compact linked rows for category entries. Show implementation availability in text and label category implementation counts explicitly. Use the path-aware sidebar and breadcrumbs for hierarchy. Detail sections use links so each view has a shareable URL and browser history.
+
+## Algorithm lessons
+
+Use a readable editorial column and a compact secondary rail for section links, registry facts, prerequisites, and related entries. Stack the rail on smaller screens. Reserve bordered surfaces for diagrams, guided playback, and growth figures. Use Geist for explanations and JetBrains Mono for cell values and step indicators.
+
+Mark active cells with an accent underline and finalized cells with a dashed boundary. Describe these states in accessible array labels and diagram captions. Use native buttons for guided steps and grouped radio inputs for knowledge checks. Keep feedback text visible and announce it politely. Respect reduced-motion preferences.
