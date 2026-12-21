@@ -90,6 +90,8 @@ npm run preview
 
 The build compiles the Java runtime, checks TypeScript, and writes static assets to `dist/`. Use `npm run build:java` to compile only the Java runtime. A static host needs to serve `.mjs` as JavaScript and use `index.html` as the fallback for client-side routes.
 
+**Vercel.** The repository config builds the same site with a checksum-verified Java 17 toolchain and serves SPA routes alongside the static Worker assets. See the [Vercel deployment guide](docs/DEPLOYMENT.md) for dashboard settings and preview checks.
+
 ## Repository structure
 
 | Path                      | Contents                                                   |

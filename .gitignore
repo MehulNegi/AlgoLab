@@ -30,3 +30,6 @@ target/
 # Editor-specific files
 .idea/
 *.iml
+
+# Vercel CLI project link and local deployment output
+/.vercel/
