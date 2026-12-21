@@ -1,11 +1,11 @@
 import type { AlgorithmLesson } from '@/content/lessons/sorting';
-import type { PreparedArrayTrace } from '@/execution/trace';
+import type { ArrayFrame, PreparedTrace } from '@/execution/trace';
 
 /** A projection of validated frames, in playback order. */
 export function lessonFrames(
-  trace: PreparedArrayTrace,
+  trace: PreparedTrace<ArrayFrame>,
   moments: AlgorithmLesson['walkthrough']['moments'],
-): PreparedArrayTrace {
+): PreparedTrace<ArrayFrame> {
   let cursor = 0;
   const steps = moments.map(({ select, title }) => {
     while (cursor <= trace.finalStep && !select(trace.frameAt(cursor))) cursor++;

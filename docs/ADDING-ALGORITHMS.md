@@ -68,15 +68,62 @@ javac --release 17 -d .build/java/insertion-sort \
 java -cp .build/java/insertion-sort InsertionSortTest
 ```
 
-Plain `npm test` includes the Insertion Sort correctness and trace suites. To run all native Python suites:
+The application suite includes the Insertion Sort correctness and trace tests. To run all native Python suites, including the Merge Sort exercise:
 
 ```sh
-PYTHONPATH=src/algorithms/sorting/bubble-sort:src/algorithms/sorting/selection-sort:src/algorithms/sorting/insertion-sort:src/algorithms/runtimes/python python3 -m unittest discover -s tests/python -v
+PYTHONPATH=src/algorithms/sorting/bubble-sort:src/algorithms/sorting/selection-sort:src/algorithms/sorting/insertion-sort:src/algorithms/sorting/merge-sort:src/algorithms/runtimes/python python3 -m unittest discover -s tests/python -v
 ```
 
 Insertion Sort uses a one-index comparison for the array operand against its saved `key`. A successful rightward copy emits a `shift` after the separate read. The interpreter applies the destination write on the shift frame, so no additional write event is needed. Inserting the saved key emits a normal write. When the position is unchanged, the pass records a note and leaves writes unchanged. The comparison observer sits behind the original short-circuit boundary check.
 
 For `[5, 3, 4, 1, 2]`, the four passes make 1, 2, 3, and 4 element comparisons. The last pass compares the saved 2 with 1 after three shifts. Including that terminating comparison gives 10 comparisons, 8 shifts, 22 reads, 12 writes, and zero swaps.
+
+## Merge Sort correctness exercises
+
+The developer-authored implementations live in `src/algorithms/sorting/merge-sort/`. The matching suites check the caller's array after each call, including an input of 24 values. Run them independently from the repository root:
+
+```sh
+npx vitest run tests/merge-sort.test.ts
+
+PYTHONPATH=src/algorithms/sorting/merge-sort python3 -m unittest discover -s tests/python -p 'test_merge_sort.py' -v
+
+mkdir -p .build/java/merge-sort
+javac --release 17 -d .build/java/merge-sort \
+  src/algorithms/sorting/merge-sort/MergeSort.java tests/java/MergeSortTest.java
+java -cp .build/java/merge-sort MergeSortTest
+```
+
+The TypeScript suite also runs as part of plain `npm test`. The full native Python
+suite above discovers Merge Sort with the other sorts. The pre-integration baseline
+was 169 application tests, 51 Python tests, 47 Java correctness cases, and one Java
+observer test. Compile into a fresh directory and run the Java harness only if
+`javac --release 17` succeeds.
+
+### Register a recursive algorithm
+
+Keep the standalone function and its algorithmic approach. Add optional observer
+calls next to executed operations. For Merge Sort, structural identities use the
+root ID and append a left or right suffix for each new half. The helper has a
+separate call ID and references its parent's destination array. Those names are a
+producer convention. The interpreter uses explicit parent and array references.
+
+1. Emit balanced call entries and returns and register each copied array before
+   referencing it. Record the source range immediately after the real copy.
+2. Emit merge comparisons from the operands the implementation read. Capture the
+   selected value from its actual read and send one copy event after its store.
+   Report pointer values at initialization and after each update. Keep ordinary
+   callers able to run without an observer.
+3. Use executable `@step` source markers for the observer bridge. Update the
+   reviewed clean projection when the algorithm changes and test significant
+   mappings. Python implicit returns can be visible only in Instrumented view.
+4. Register the trace kind and adapters, extend the two bundled Worker dispatch
+   paths, and add Java to the TeaVM compiler includes. Exercise the same inputs
+   through the native, generated Java, and browser paths.
+5. Reuse `PreparedTrace.frameAt`, the shared controls, history, and source viewer.
+   Extend the view for the algorithm's state if it has no merge helper.
+
+See the [recursive trace contract](EXECUTION-TRACES.md#recursive-array-traces)
+for validation and logical operation counts.
 
 ## Record explicit events
 

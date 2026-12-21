@@ -1,3 +1,10 @@
+import mergeSort from '../../sorting/merge-sort/merge_sort.py?raw';
+import { mergeSortLimits } from '../../sorting/merge-sort/limits';
+import {
+  recordRecursiveTrace,
+  sourceSites,
+  type RecursiveObserver,
+} from '../../recursive-recording';
 import insertionSort from '../../sorting/insertion-sort/insertion_sort.py?raw';
 import { insertionSortLimits } from '../../sorting/insertion-sort/limits';
 import selectionSort from '../../sorting/selection-sort/selection_sort.py?raw';
@@ -7,7 +14,7 @@ import { bubbleSortLimits } from '../../sorting/bubble-sort/limits';
 import recorder from './recording.py?raw';
 import { MAX_TRACE_EVENTS } from '../../recording';
 import { PYODIDE_CDN, PYODIDE_VERSION } from './config';
-import { isArrayTraceEnvelope, type WorkerReply, type WorkerRequest } from '../worker-protocol';
+import { isExecutionTraceEnvelope, type WorkerReply, type WorkerRequest } from '../worker-protocol';
 
 interface PythonRuntime {
   version: string;
@@ -16,7 +23,17 @@ interface PythonRuntime {
 }
 type PyodideModule = { loadPyodide(options: { indexURL: string }): Promise<PythonRuntime> };
 
+const mergeSites = sourceSites(mergeSort);
 const programs = new Map([
+  [
+    'merge-sort',
+    {
+      source: mergeSort,
+      filename: 'merge_sort.py',
+      functionName: 'merge_sort',
+      limits: mergeSortLimits,
+    },
+  ],
   [
     'bubble-sort',
     {
@@ -79,17 +96,30 @@ function execute(algorithm: string, input: readonly number[]) {
   runtime.globals.set('_algorithm_id', algorithm);
   runtime.globals.set('_input_json', JSON.stringify(input));
   runtime.globals.set('_max_events', MAX_TRACE_EVENTS);
+  const invocation =
+    algorithm === 'merge-sort'
+      ? 'record_recursive_operations(_algorithm_namespace[_function_name], json.loads(_input_json), _max_events)'
+      : 'record_array_trace(_algorithm_id, _filename, json.loads(_input_json), _algorithm_namespace[_function_name], _max_events)';
   const result = runtime.runPython(`
 _algorithm_namespace = {"__name__": "__algolab_algorithm__"}
 exec(compile(_source, _filename, "exec"), _algorithm_namespace)
-json.dumps(record_array_trace(
-    _algorithm_id, _filename, json.loads(_input_json),
-    _algorithm_namespace[_function_name], _max_events,
-))
+json.dumps(${invocation})
   `);
   if (typeof result !== 'string') throw new Error('Python did not return a trace.');
   const trace: unknown = JSON.parse(result);
-  if (!isArrayTraceEnvelope(trace)) throw new Error('Python returned an invalid trace.');
+  if (algorithm === 'merge-sort') {
+    if (!Array.isArray(trace)) throw new Error('Python returned invalid recursive operations.');
+    return recordRecursiveTrace(
+      algorithm,
+      input,
+      program.filename,
+      mergeSites,
+      (_values, observe) => {
+        for (const operation of trace as Parameters<RecursiveObserver>[]) observe(...operation);
+      },
+    );
+  }
+  if (!isExecutionTraceEnvelope(trace)) throw new Error('Python returned an invalid trace.');
   return trace;
 }
 

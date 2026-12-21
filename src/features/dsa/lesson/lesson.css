@@ -344,3 +344,32 @@
     transition: none;
   }
 }
+
+.lesson-split-diagram,
+.lesson-split-diagram ul {
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.lesson-split-diagram li {
+  min-width: 0;
+}
+.lesson-split-diagram > li {
+  width: 100%;
+}
+.lesson-split-diagram ul {
+  margin-top: 8px;
+}
+.lesson-split-diagram li > span {
+  font-size: 11px;
+}
+.lesson-split-diagram .lesson-cells {
+  justify-content: center;
+  margin-top: 4px;
+  gap: 3px;
+}
+.lesson-split-diagram .lesson-cells li {
+  min-width: 22px;
+}

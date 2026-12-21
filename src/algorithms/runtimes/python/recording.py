@@ -38,3 +38,15 @@ def record_array_trace(
         "initial": {"id": "initial", "description": "Load the input array.", "input": initial},
         "events": events,
     }
+
+
+def record_recursive_operations(algorithm, values, max_events):
+    operations = []
+
+    def emit(*operation):
+        if len(operations) >= max_events - 1:
+            raise ValueError("Recursive trace event limit reached.")
+        operations.append(operation)
+
+    algorithm(values, emit)
+    return operations

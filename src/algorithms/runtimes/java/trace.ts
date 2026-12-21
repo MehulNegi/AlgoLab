@@ -1,3 +1,11 @@
+import mergeSortJava from '../../sorting/merge-sort/MergeSort.java?raw';
+import { mergeSortLimits } from '../../sorting/merge-sort/limits';
+import {
+  recordRecursiveTrace,
+  sourceSites,
+  type RecursiveObserver,
+} from '../../recursive-recording';
+import type { ExecutionTrace } from '@/execution/recursive-trace';
 import { insertionSortLimits } from '../../sorting/insertion-sort/limits';
 import type { InputConstraints } from '../../registry';
 import type { ArrayEvent, ArrayTrace } from '@/execution/trace';
@@ -22,11 +30,17 @@ export interface JavaPrograms {
   traceBubbleSort: JavaProgram;
   traceSelectionSort: JavaProgram;
   traceInsertionSort: JavaProgram;
+  traceMergeSort: (values: Int32Array, listen: RecursiveObserver, maxEvents: number) => void;
 }
 
 const registrations = new Map<
   string,
-  { entry: keyof JavaPrograms; name: string; file: string; limits: InputConstraints }
+  {
+    entry: Exclude<keyof JavaPrograms, 'traceMergeSort'>;
+    name: string;
+    file: string;
+    limits: InputConstraints;
+  }
 >([
   [
     'bubble-sort',
@@ -58,7 +72,10 @@ const registrations = new Map<
 ] as const);
 
 export function hasJavaPrograms(programs: Partial<JavaPrograms>): programs is JavaPrograms {
-  return [...registrations.values()].every(({ entry }) => typeof programs[entry] === 'function');
+  return (
+    typeof programs.traceMergeSort === 'function' &&
+    [...registrations.values()].every(({ entry }) => typeof programs[entry] === 'function')
+  );
 }
 
 export function isJavaInt(value: unknown): value is number {
@@ -72,12 +89,39 @@ export function isJavaInt(value: unknown): value is number {
 
 export function runJavaProgram(
   programs: Partial<JavaPrograms>,
+  algorithm: 'bubble-sort' | 'selection-sort' | 'insertion-sort',
+  input: readonly number[],
+): ArrayTrace;
+export function runJavaProgram(
+  programs: Partial<JavaPrograms>,
   algorithm: string,
   input: readonly number[],
-): ArrayTrace {
+): ExecutionTrace;
+export function runJavaProgram(
+  programs: Partial<JavaPrograms>,
+  algorithm: string,
+  input: readonly number[],
+): ExecutionTrace {
+  if (algorithm === 'merge-sort') {
+    validateJavaInput(input, mergeSortLimits, 'Merge Sort');
+    const run = programs.traceMergeSort;
+    if (!run) throw new Error('The Java module is missing its bundled entry point.');
+    return recordRecursiveTrace(algorithm, input, 'MergeSort.java', mergeSites, (values, emit) => {
+      run(Int32Array.from(values), emit, MAX_TRACE_EVENTS);
+    });
+  }
   const registration = registrations.get(algorithm);
   if (!registration) throw new Error('Unknown bundled Java algorithm.');
-  const { minSize, maxSize, minValue, maxValue } = registration.limits;
+  validateJavaInput(input, registration.limits, registration.name);
+  const run = programs[registration.entry];
+  if (!run) throw new Error('The Java module is missing its bundled entry point.');
+  return recordJavaArrayTrace(algorithm, input, run, registration.file);
+}
+
+const mergeSites = sourceSites(mergeSortJava);
+
+function validateJavaInput(input: readonly number[], limits: InputConstraints, name: string) {
+  const { minSize, maxSize, minValue, maxValue } = limits;
   if (
     !Array.isArray(input) ||
     input.length < minSize ||
@@ -85,11 +129,17 @@ export function runJavaProgram(
     Array.from(input).some((value) => !isJavaInt(value) || value < minValue || value > maxValue)
   ) {
     throw new RangeError(
-      `Java ${registration.name} accepts ${minSize}–${maxSize} integers from ${minValue} to ${maxValue}.`,
+      `Java ${name} accepts ${minSize}–${maxSize} integers from ${minValue} to ${maxValue}.`,
     );
   }
-  const run = programs[registration.entry];
-  if (!run) throw new Error('The Java module is missing its bundled entry point.');
+}
+
+function recordJavaArrayTrace(
+  algorithm: string,
+  input: readonly number[],
+  run: JavaProgram,
+  file: string,
+) {
   return recordArrayTrace(algorithm, input, (values, emit) => {
     let step = 0;
     run(
@@ -98,7 +148,7 @@ export function runJavaProgram(
         const metadata = {
           id: `java-${++step}`,
           description,
-          source: { file: registration.file, line },
+          source: { file, line },
         };
         let event: ArrayEvent;
         switch (type) {

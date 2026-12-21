@@ -9,13 +9,20 @@ export interface Question {
   }[];
 }
 
+export interface DiagramNode {
+  readonly label: string;
+  readonly values: readonly string[];
+  readonly children?: readonly DiagramNode[];
+}
+
 export interface AlgorithmLesson {
   readonly summary: string;
   readonly intuition: string;
   readonly steps: readonly { title: string; text: string }[];
   readonly diagram: {
     readonly title: string;
-    readonly rows: readonly {
+    readonly tree?: DiagramNode;
+    readonly rows?: readonly {
       label: string;
       values: readonly string[];
       settled?: readonly number[];
@@ -52,6 +59,182 @@ function option(label: string, feedback: string) {
 }
 
 const lessons: Readonly<Record<string, AlgorithmLesson>> = {
+  'merge-sort': {
+    summary:
+      'Divide an array into smaller sorting problems, then merge the sorted halves back into the original array.',
+    intuition:
+      'Finding the smallest element in two sorted halves takes one comparison of their heads. The recursive calls create those sorted halves, and the merge helper builds the ordered result one position at a time.',
+    steps: [
+      {
+        title: 'Split at the midpoint',
+        text: 'Copy separate left and right halves. With an odd length, the right half gets the extra element.',
+      },
+      {
+        title: 'Sort the left half, then the right',
+        text: 'Every call repeats the split until it sees zero or one value. That base case returns immediately.',
+      },
+      {
+        title: 'Merge the sorted halves',
+        text: 'Compare left[i] and right[j]. Copy the smaller value into result[k], advance its source pointer, and advance k. On a tie, choose the left value first.',
+      },
+      {
+        title: 'Drain the remaining half',
+        text: 'Once one half is exhausted, copy every remaining element from the other half in order.',
+      },
+    ],
+    diagram: {
+      title: 'Split on the way down and merge on the way back',
+      tree: {
+        label: 'Root',
+        values: ['4', '1', '3', '2'],
+        children: [
+          {
+            label: 'Left half',
+            values: ['4', '1'],
+            children: [
+              { label: 'Base', values: ['4'] },
+              { label: 'Base', values: ['1'] },
+            ],
+          },
+          {
+            label: 'Right half',
+            values: ['3', '2'],
+            children: [
+              { label: 'Base', values: ['3'] },
+              { label: 'Base', values: ['2'] },
+            ],
+          },
+        ],
+      },
+      caption:
+        'The leaves return first. The two intermediate merges produce [1, 4] and [2, 3], and the final merge writes [1, 2, 3, 4].',
+    },
+    walkthrough: {
+      input: [3, 1, 3, 2],
+      moments: [
+        {
+          title: 'Load the input',
+          detail:
+            'The two 3s start in different halves. Follow which 3 wins when their pointers meet.',
+          select: initial,
+        },
+        {
+          title: 'Create both halves',
+          detail:
+            'Each slice has its own array identity, even when it contains the same values as another slice.',
+          select: (frame) =>
+            frame.operation === 'subarray' && frame.recursive?.splits.root?.length === 2,
+        },
+        {
+          title: 'Reach a base case',
+          detail: 'A single value is already sorted. The active call can now return to its parent.',
+          select: operation('base'),
+        },
+        {
+          title: 'Compare the sorted halves',
+          detail:
+            'At the root merge, i and j point to the smallest values still available in their halves.',
+          select: (frame) =>
+            frame.operation === 'compare' && frame.recursive?.merge?.destination === 'root',
+        },
+        {
+          title: 'Take the left value on a tie',
+          detail:
+            'The earlier 3 comes from the left half. Taking it first preserves the original relative order of the two equal values.',
+          select: (frame) =>
+            frame.operation === 'copy' &&
+            frame.recursive?.merge?.destination === 'root' &&
+            frame.recursive.selected?.array === 'rootL' &&
+            frame.recursive.written?.index === 2,
+        },
+        {
+          title: 'Copy the remainder',
+          detail:
+            'The left half is exhausted. The merge copies the remaining right-hand 3 into the final destination cell.',
+          select: (frame) =>
+            frame.operation === 'copy' &&
+            frame.recursive?.merge?.destination === 'root' &&
+            frame.recursive.written?.index === 3,
+        },
+        {
+          title: 'Finish writing into the caller’s array',
+          detail:
+            'The caller sees the new order in the same array object. The temporary halves still required auxiliary space during execution.',
+          select: done,
+        },
+      ],
+    },
+    complexity: [
+      'Best, average, and worst time are O(n log n). Balanced splitting produces O(log n) levels, and copying and merging together do O(n) element work per level. An already sorted input still follows the same recursion.',
+      'Peak auxiliary storage is O(n) for the live halves, excluding visualization. The sorting recursion reaches O(log n) depth. The displayed allocation metric counts all auxiliary cells created over the run, which is a different quantity from peak live storage.',
+    ],
+    optimization:
+      'Each merge advances only the pointer for the half it selected. After one half is exhausted, the remainder can be copied without further element comparisons.',
+    advantages:
+      'Predictable time and stable ordering. Equal values from the left half are written first.',
+    limitations:
+      'The implementation mutates the original array and returns no value. It uses auxiliary arrays, so under the usual space definition Merge Sort here is not in-place.',
+    mistakes: [
+      'Omitting the base case, which can cause recursion to continue on an empty or singleton array.',
+      'Advancing both source pointers after copying one value.',
+      'Taking the right value on equality, which can reverse the relative order of equal elements.',
+      'Copying just one leftover value after a half is exhausted.',
+    ],
+    questions: [
+      {
+        prompt: 'When can a recursive sort call return immediately?',
+        options: [
+          option(
+            'When the halves are the same size',
+            'Equal sizes tell you nothing about their order.',
+          ),
+          answer(
+            'When the array has zero or one element',
+            'There are no pairs out of order in either case.',
+          ),
+          option(
+            'When its first value is the smallest',
+            'The rest of the array could still be unsorted.',
+          ),
+        ],
+      },
+      {
+        prompt: 'What should happen when left[i] equals right[j]?',
+        options: [
+          answer(
+            'Copy left[i] and advance i and k',
+            'The left value came earlier in the original array, so this preserves stability.',
+          ),
+          option(
+            'Copy right[j] and advance j and k',
+            'That can place a later equal value before an earlier one.',
+          ),
+          option(
+            'Copy one value and advance both source pointers',
+            'That would skip one copy of the equal value.',
+          ),
+        ],
+      },
+      {
+        prompt: 'Why does this implementation use O(n) auxiliary space?',
+        options: [
+          option(
+            'It returns a replacement array',
+            'It writes into the original array and returns no value.',
+          ),
+          answer(
+            'It creates temporary halves during recursive splitting',
+            'Those live halves use proportional storage at the deepest active path.',
+          ),
+          option(
+            'Its three pointers grow with the array',
+            'Each pointer is a scalar and occupies constant space per call.',
+          ),
+        ],
+      },
+    ],
+    related: ['recursion', 'insertion-sort', 'quick-sort'],
+  },
   'bubble-sort': {
     summary:
       'Compare neighbors, move the largest remaining value to the end of the active range, and stop as soon as a pass makes no swaps.',

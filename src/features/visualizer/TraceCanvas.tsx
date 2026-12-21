@@ -12,6 +12,8 @@ export function TraceCanvas({
   expanded,
   onExpand,
   children,
+  recursive = false,
+  visualization,
 }: {
   frame?: ArrayFrame;
   mode: CanvasMode;
@@ -19,6 +21,8 @@ export function TraceCanvas({
   expanded: boolean;
   onExpand: () => void;
   children: ReactNode;
+  recursive?: boolean;
+  visualization?: ReactNode;
 }) {
   const values = (frame?.values ?? []) as readonly number[];
   const scale = barScale(values);
@@ -31,15 +35,28 @@ export function TraceCanvas({
     >
       <header className="studio-panel-heading">
         <h2 id="studio-canvas-title">
-          <Activity size={16} aria-hidden="true" /> Array visualization
+          <Activity size={16} aria-hidden="true" />{' '}
+          {recursive ? 'Recursive visualization' : 'Array visualization'}
         </h2>
-        <div className="studio-modes" role="group" aria-label="Visualization mode">
-          <button type="button" aria-pressed={mode === 'bars'} onClick={() => setMode('bars')}>
-            <ChartNoAxesColumn size={15} aria-hidden="true" /> Bars
-          </button>
-          <button type="button" aria-pressed={mode === 'cells'} onClick={() => setMode('cells')}>
-            <Grid2X2 size={14} aria-hidden="true" /> Cells
-          </button>
+        <div
+          className="studio-modes"
+          role="group"
+          aria-label={recursive ? 'Visualization controls' : 'Visualization mode'}
+        >
+          {!recursive && (
+            <>
+              <button type="button" aria-pressed={mode === 'bars'} onClick={() => setMode('bars')}>
+                <ChartNoAxesColumn size={15} aria-hidden="true" /> Bars
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === 'cells'}
+                onClick={() => setMode('cells')}
+              >
+                <Grid2X2 size={14} aria-hidden="true" /> Cells
+              </button>
+            </>
+          )}
           <button
             type="button"
             aria-label={expanded ? 'Exit fullscreen' : 'Fullscreen visualization'}
@@ -55,7 +72,13 @@ export function TraceCanvas({
           </button>
         </div>
       </header>
-      {!frame || !values.length ? (
+      {recursive ? (
+        (visualization ?? (
+          <div className="studio-canvas-empty">
+            Run the algorithm to explore its recursive calls.
+          </div>
+        ))
+      ) : !frame || !values.length ? (
         <div className="studio-canvas-empty">
           {frame
             ? 'This trace has an empty input array.'
@@ -101,17 +124,19 @@ export function TraceCanvas({
           </ol>
         </div>
       )}
-      <footer className="studio-canvas-footer">
-        <span>
-          <i className="studio-marker" aria-hidden="true" /> Active index
-        </span>
-        {mode === 'bars' && (
+      {!recursive && (
+        <footer className="studio-canvas-footer">
           <span>
-            <i className="studio-zero-key" aria-hidden="true" /> Zero baseline
+            <i className="studio-marker" aria-hidden="true" /> Active index
           </span>
-        )}
-        <span>{values.length} values</span>
-      </footer>
+          {mode === 'bars' && (
+            <span>
+              <i className="studio-zero-key" aria-hidden="true" /> Zero baseline
+            </span>
+          )}
+          <span>{values.length} values</span>
+        </footer>
+      )}
       {children}
     </section>
   );

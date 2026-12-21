@@ -25,6 +25,23 @@ public final class JavaPrograms {
         InsertionSort.insertionSort(values, limitedObserver(listener, maxEvents));
     }
 
+    @JSFunctor
+    public interface RecursiveListener extends JSObject {
+        void emit(String site, String type, String call, String a, String b,
+                  int i, int j, int value, String c);
+    }
+
+    @JSExport
+    public static void traceMergeSort(int[] values, RecursiveListener listener, int maxEvents) {
+        int[] count = {0};
+        MergeSort.mergeSort(values, (site, type, call, a, b, i, j, value, c) -> {
+            if (count[0]++ >= maxEvents - 1) {
+                throw new IllegalStateException("Java recursive trace event limit reached.");
+            }
+            listener.emit(site, type, call, a, b, i, j, value, c);
+        });
+    }
+
     private static ArrayObserver limitedObserver(Listener listener, int maxEvents) {
         int[] count = {0};
         return (line, type, description, index, second, name, value, booleanValue) -> {

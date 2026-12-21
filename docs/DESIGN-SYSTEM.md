@@ -29,3 +29,17 @@ Use category cards for the library and compact linked rows for category entries.
 Use a readable editorial column and a compact secondary rail for section links, registry facts, prerequisites, and related entries. Stack the rail on smaller screens. Reserve bordered surfaces for diagrams, guided playback, and growth figures. Use Geist for explanations and JetBrains Mono for cell values and step indicators.
 
 Mark active cells with an accent underline and finalized cells with a dashed boundary. Describe these states in accessible array labels and diagram captions. Use native buttons for guided steps and grouped radio inputs for knowledge checks. Keep feedback text visible and announce it politely. Respect reduced-motion preferences.
+
+## Recursive visualizations
+
+Use a compact topology above the merge workspace. Identify pending, active,
+on-stack, completed, and base states with text and semantic borders. Pending
+nodes show arrays that already exist. Completed nodes show the call's returned
+values. Keep large trees horizontally scrollable and keyboard focusable without
+widening the page.
+
+Show left, right, and destination arrays alongside their scoped pointers, with
+accessible cell labels and distinct compared, selected, consumed, and written
+states. Outline untouched destination cells with a dashed border. Reuse the
+existing fullscreen and transport controls. The Call stack tab replaces Variables
+only for recursive traces. Show depth and locals in the frame they belong to.

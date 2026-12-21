@@ -677,3 +677,197 @@
     grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
   }
 }
+
+.visualizer-studio:has(.studio-workbench[data-recursive='true']) {
+  height: auto;
+}
+
+.studio-workbench[data-recursive='true']:not([data-expanded='true'])
+  .studio-panes[data-layout='visual'] {
+  grid-template-rows: minmax(300px, auto) 300px;
+}
+
+.studio-workbench[data-recursive='true'] .studio-canvas {
+  grid-template-rows: auto minmax(160px, 1fr) auto;
+}
+
+.studio-workbench[data-recursive='true']:not([data-expanded='true'])
+  .studio-panes[data-layout='split'] {
+  min-height: 475px;
+}
+
+.studio-workbench[data-recursive='true']:not([data-expanded='true'])
+  .studio-panes[data-layout='split']
+  .studio-inspector {
+  max-height: 570px;
+}
+
+.recursive-visualization {
+  min-width: 0;
+  min-height: 0;
+  background: var(--background);
+  overflow-y: auto;
+}
+
+.recursive-tree {
+  padding: var(--space-3);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.recursive-tree > ul {
+  min-width: var(--tree-width, 0);
+}
+
+.recursive-branches {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.recursive-branches > li {
+  flex: 1 1 0;
+  position: relative;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.recursive-branches > li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.recursive-branches > li:not(:only-child)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--border);
+}
+
+.recursive-branches > li:first-child::after {
+  left: 50%;
+}
+.recursive-branches > li:last-child::after {
+  right: 50%;
+}
+
+.recursive-node {
+  display: inline-grid;
+  max-width: 100%;
+  gap: 1px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.recursive-node small {
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.15;
+}
+.recursive-node small span {
+  display: inline-block;
+  margin-inline-start: 3px;
+}
+.recursive-node code {
+  font-size: 11px;
+}
+.recursive-node[data-status='Active'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.recursive-node[data-status='Pending'] {
+  border-style: dashed;
+}
+
+.recursive-merge {
+  display: grid;
+  gap: 7px;
+  border-top: 1px solid var(--border);
+  padding: var(--space-3);
+}
+
+.recursive-merge h3 {
+  font-size: 13px;
+}
+.recursive-row {
+  display: grid;
+  grid-template-columns: 87px minmax(0, 1fr);
+  align-items: start;
+  gap: 5px;
+}
+.recursive-row p {
+  font-size: 12px;
+}
+.recursive-row code {
+  display: block;
+  color: var(--text-muted);
+}
+.recursive-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.recursive-cells li {
+  min-width: 30px;
+  text-align: center;
+  padding: 3px 4px;
+  font: 12px var(--font-mono);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+}
+.recursive-cells li[data-untouched='true'] {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+.recursive-cells li[data-consumed='true'] {
+  color: var(--text-muted);
+}
+.recursive-cells li[data-compared='true'] {
+  border-color: var(--accent);
+}
+.recursive-cells li[data-cursor='true'] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.recursive-cells li[data-written='true'] {
+  border-color: var(--success);
+}
+.recursive-cells li[data-selected='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.recursive-key {
+  font-size: 11px;
+}
+
+.recursive-stack {
+  display: grid;
+  gap: 8px;
+}
+.recursive-stack li {
+  padding: 4px 8px;
+  border-inline-start: 2px solid var(--border);
+}
+.recursive-stack li[aria-current] {
+  border-color: var(--accent);
+}
+.recursive-stack p {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 1070px) {
+  .studio-workbench[data-recursive='true']:not([data-expanded='true'])
+    .studio-panes[data-layout='split'] {
+    grid-template-rows: minmax(300px, auto) 300px;
+  }
+}

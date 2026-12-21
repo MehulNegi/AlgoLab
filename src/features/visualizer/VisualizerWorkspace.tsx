@@ -17,7 +17,8 @@ import {
   type LanguageImplementation,
 } from '@/algorithms/registry';
 import type { LanguageId } from '@/algorithms/languages';
-import type { PreparedArrayTrace } from '@/execution/trace';
+import { RecursiveVisualization } from './RecursiveView';
+import type { PreparedExecutionTrace } from '@/execution/trace';
 import { syntheticTrace } from './fixtures';
 import { generateInput, parseArrayInput, presets, type InputPreset } from './input';
 import {
@@ -53,7 +54,7 @@ function prepareDemo() {
   );
 }
 
-function PlaybackWorkspace({ trace, ...props }: PanelProps & { trace: PreparedArrayTrace }) {
+function PlaybackWorkspace({ trace, ...props }: PanelProps & { trace: PreparedExecutionTrace }) {
   const playback = usePreparedPlayback(trace);
   return <WorkspacePanels {...props} trace={trace} playback={playback} />;
 }
@@ -80,7 +81,7 @@ function WorkspacePanels({
   trace,
   playback,
 }: PanelProps & {
-  trace?: PreparedArrayTrace;
+  trace?: PreparedExecutionTrace;
   playback?: ReturnType<typeof usePreparedPlayback>;
 }) {
   const snapshot = playback?.snapshot;
@@ -154,6 +155,7 @@ function WorkspacePanels({
     <div
       className="studio-workbench"
       data-expanded={expanded}
+      data-recursive={entry?.traceKind === 'recursive'}
       ref={workbench}
       tabIndex={0}
       role="region"
@@ -175,6 +177,8 @@ function WorkspacePanels({
       >
         <TraceCanvas
           frame={frame}
+          recursive={entry?.traceKind === 'recursive'}
+          visualization={frame?.recursive && <RecursiveVisualization state={frame.recursive} />}
           mode={mode}
           setMode={setMode}
           expanded={expanded}
@@ -190,6 +194,7 @@ function WorkspacePanels({
             source={implementation?.source}
             trace={trace}
             frame={frame}
+            recursive={entry?.traceKind === 'recursive'}
             step={snapshot?.step}
             seek={actions?.seek}
           />
@@ -204,7 +209,7 @@ function VisualizerSession({ entry, implementation, ...workspace }: PanelProps) 
   const [draft, setDraft] = useState(initial.join(', '));
   const [size, setSize] = useState(String(initial.length));
   const [preset, setPreset] = useState<InputPreset>('random');
-  const [trace, setTrace] = useState<PreparedArrayTrace | undefined>(() =>
+  const [trace, setTrace] = useState<PreparedExecutionTrace | undefined>(() =>
     entry ? undefined : prepareDemo(),
   );
   const [execution, setExecution] = useState<ExecutionUpdate>({ status: 'idle' });

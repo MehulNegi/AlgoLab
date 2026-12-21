@@ -4,7 +4,7 @@ import type { AlgorithmRegistration } from '@/algorithms/registry';
 import type { LanguageId } from '@/algorithms/languages';
 import { curriculum, type CurriculumEntry, type DsaCategory } from '@/content/dsa';
 import { entryPath } from '@/content/dsa-routes';
-import { getAlgorithmLesson } from '@/content/lessons/sorting';
+import { getAlgorithmLesson, type DiagramNode } from '@/content/lessons/sorting';
 import { AlgorithmFacts } from '@/features/visualizer/ExecutionPanels';
 import { detailSearch } from '../languagePreference';
 import { ArrayCells, Walkthrough } from './Walkthrough';
@@ -43,6 +43,22 @@ function TopicLinks({ ids, language }: { ids: readonly string[]; language: Langu
         );
       })}
     </ul>
+  );
+}
+
+function SplitDiagram({ node }: { node: DiagramNode }) {
+  return (
+    <li>
+      <span>{node.label}</span>
+      <ArrayCells values={node.values} />
+      {node.children && (
+        <ul>
+          {node.children.map((child, index) => (
+            <SplitDiagram key={index} node={child} />
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }
 
@@ -146,7 +162,12 @@ export default function AlgorithmOverview({
           </ol>
           <figure className="lesson-diagram">
             <figcaption>{lesson.diagram.title}</figcaption>
-            {lesson.diagram.rows.map(({ label, ...row }) => (
+            {lesson.diagram.tree && (
+              <ul className="lesson-split-diagram">
+                <SplitDiagram node={lesson.diagram.tree} />
+              </ul>
+            )}
+            {lesson.diagram.rows?.map(({ label, ...row }) => (
               <div className="lesson-diagram-row" key={label}>
                 <span>{label}</span>
                 <ArrayCells {...row} />

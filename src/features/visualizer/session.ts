@@ -9,7 +9,9 @@ import {
 import type { LanguageId } from '@/algorithms/languages';
 import { MAX_TRACE_EVENTS } from '@/algorithms/recording';
 import { prepareArrayTrace } from '@/execution/interpreter';
-import type { ArrayTrace, PreparedArrayTrace } from '@/execution/trace';
+import type { PreparedExecutionTrace } from '@/execution/trace';
+import type { ExecutionTrace } from '@/execution/recursive-trace';
+import { prepareRecursiveTrace } from '@/execution/recursive-interpreter';
 
 export function sameInput(left: readonly unknown[], right: readonly unknown[]): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index]);
@@ -17,9 +19,9 @@ export function sameInput(left: readonly unknown[], right: readonly unknown[]): 
 
 /** Apply workspace budgets before the interpreter eagerly allocates frames. */
 export function prepareVisualizerTrace(
-  raw: ArrayTrace,
+  raw: ExecutionTrace,
   input: readonly number[],
-): PreparedArrayTrace {
+): PreparedExecutionTrace {
   if (raw.events.length > MAX_TRACE_EVENTS || raw.initial.input.length > MAX_INPUT_SIZE) {
     throw new RangeError(
       `Traces support up to ${MAX_TRACE_EVENTS} events and ${MAX_INPUT_SIZE} cells.`,
@@ -28,14 +30,16 @@ export function prepareVisualizerTrace(
   if (!sameInput(input, raw.initial.input)) {
     throw new Error('The trace initial input must match the submitted array.');
   }
-  const variables = new Set(Object.keys(raw.initial.variables ?? {}));
+  const variables = new Set(Object.keys(raw.kind === 'array' ? (raw.initial.variables ?? {}) : {}));
   const checkText = (value: unknown) => {
     if (typeof value === 'string' && value.length > 512) {
       throw new RangeError('Trace text fields are limited to 512 characters.');
     }
   };
   checkText(raw.id);
-  for (const [key, value] of Object.entries(raw.initial.variables ?? {})) {
+  for (const [key, value] of Object.entries(
+    raw.kind === 'array' ? (raw.initial.variables ?? {}) : {},
+  )) {
     checkText(key);
     checkText(value);
   }
@@ -46,7 +50,7 @@ export function prepareVisualizerTrace(
   }
   for (const event of raw.events) {
     if (event.type === 'variable') {
-      variables.add(event.name);
+      if (raw.kind === 'array') variables.add(event.name);
       checkText(event.name);
       checkText(event.value);
     }
@@ -64,7 +68,7 @@ export function prepareVisualizerTrace(
   }
   if (variables.size > 64) throw new RangeError('A trace can contain at most 64 named variables.');
 
-  return prepareArrayTrace(raw);
+  return raw.kind === 'recursive' ? prepareRecursiveTrace(raw) : prepareArrayTrace(raw);
 }
 
 export async function runRegisteredAlgorithm(
@@ -79,7 +83,7 @@ export async function runRegisteredAlgorithm(
     signal?: AbortSignal;
     onPhase?: (phase: 'loading' | 'running') => void;
   } = {},
-): Promise<PreparedArrayTrace> {
+): Promise<PreparedExecutionTrace> {
   const implementation = getImplementation(entry, language);
   if (implementation.status !== 'implemented' || implementation.runtime.status !== 'available') {
     throw new Error(implementationMessage(implementation));
@@ -107,6 +111,8 @@ export async function runRegisteredAlgorithm(
     signal.throwIfAborted();
     const raw = await session.execute(submitted, signal);
     signal.throwIfAborted();
+    if (raw.kind !== (entry.traceKind ?? 'array'))
+      throw new Error('Unexpected execution trace type.');
     const trace = prepareVisualizerTrace(raw, submitted);
     await dispose();
     signal.throwIfAborted();
@@ -121,7 +127,7 @@ export async function runRegisteredAlgorithm(
 
 export type ExecutionUpdate =
   | { status: 'idle' | 'loading' | 'running' }
-  | { status: 'success'; trace: PreparedArrayTrace }
+  | { status: 'success'; trace: PreparedExecutionTrace }
   | { status: 'error'; message: string };
 
 /** Retire obsolete work even if a runtime cannot interrupt it. */

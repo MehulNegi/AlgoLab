@@ -1,8 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Braces, Code2, Copy, History, Info } from 'lucide-react';
 import type { AlgorithmDefinition, AlgorithmSource } from '@/algorithms/registry';
-import type { ArrayFrame, PreparedArrayTrace } from '@/execution/trace';
+import type { ArrayFrame, PreparedExecutionTrace } from '@/execution/trace';
 import { resolveDisplayedLine, sourceLines, type SourceView } from './source';
+
+import { CallStack } from './RecursiveView';
 
 function revealRow(list: HTMLElement | null, row: HTMLElement | null) {
   if (!list || !row || !list.clientHeight) return;
@@ -113,6 +115,15 @@ export function SourcePanel({
   );
 }
 
+const metricLabels: Partial<Record<keyof ArrayFrame['metrics'], string>> = {
+  sortingCalls: 'Sort calls',
+  maxDepth: 'Max depth',
+  merges: 'Merges',
+  auxiliaryElements: 'Auxiliary cells',
+  subarrayWrites: 'Split writes',
+  mergeWrites: 'Merge writes',
+};
+
 export function MetricsStrip({
   frame,
   metrics = ['comparisons', 'swaps', 'reads', 'writes'],
@@ -124,7 +135,7 @@ export function MetricsStrip({
     <dl className="studio-metrics" aria-label="Cumulative metrics">
       {metrics.map((metric) => (
         <div key={metric}>
-          <dt>{metric}</dt>
+          <dt>{metricLabels[metric] ?? metric}</dt>
           <dd>{frame ? (frame.metrics[metric] ?? 0) : '—'}</dd>
         </div>
       ))}
@@ -144,9 +155,11 @@ export function Inspector({
   frame,
   step,
   seek,
+  recursive = false,
 }: {
+  recursive?: boolean;
   source?: AlgorithmSource;
-  trace?: PreparedArrayTrace;
+  trace?: PreparedExecutionTrace;
   frame?: ArrayFrame;
   step?: number;
   seek?: (step: number) => void;
@@ -191,7 +204,8 @@ export function Inspector({
             }}
             onClick={() => setTab(id)}
           >
-            <Icon size={15} aria-hidden="true" /> {label}
+            <Icon size={15} aria-hidden="true" />{' '}
+            {recursive && id === 'variables' ? 'Call stack' : label}
           </button>
         ))}
       </div>
@@ -210,7 +224,13 @@ export function Inspector({
           )}
           {tab === id && id === 'variables' && (
             <div className="studio-inspector-body">
-              {frame && Object.keys(frame.variables).length ? (
+              {recursive ? (
+                frame?.recursive ? (
+                  <CallStack state={frame.recursive} />
+                ) : (
+                  <p className="studio-muted">No active calls.</p>
+                )
+              ) : frame && Object.keys(frame.variables).length ? (
                 <dl className="studio-data">
                   {Object.entries(frame.variables).map(([name, value]) => (
                     <div key={name}>
@@ -244,7 +264,7 @@ function HistoryList({
   step,
   seek,
 }: {
-  trace: PreparedArrayTrace;
+  trace: PreparedExecutionTrace;
   step: number;
   seek?: (step: number) => void;
 }) {

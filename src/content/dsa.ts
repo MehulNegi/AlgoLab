@@ -112,6 +112,28 @@ export const insertionSortTopic = {
   ],
 } as const satisfies CurriculumEntry;
 
+export const mergeSortTopic = {
+  id: 'merge-sort',
+  name: 'Merge Sort',
+  kind: 'algorithm',
+  description: 'Split an array recursively and merge the sorted halves back together.',
+  prerequisites: ['arrays', 'recursion'],
+  practice: [
+    {
+      title: 'Sort an Array',
+      provider: 'LeetCode',
+      description: 'Practice sorting an integer array within an O(n log n) time budget.',
+      href: 'https://leetcode.com/problems/sort-an-array/',
+    },
+    {
+      title: 'Merge Sort: Counting Inversions',
+      provider: 'HackerRank',
+      description: 'Extend the merge step to count inversions across sorted halves.',
+      href: 'https://www.hackerrank.com/challenges/ctci-merge-sort/problem',
+    },
+  ],
+} as const satisfies CurriculumEntry;
+
 export const sortingCategory = {
   id: 'sorting',
   slug: 'sorting',
@@ -124,12 +146,7 @@ export const sortingCategory = {
     bubbleSortTopic,
     selectionSortTopic,
     insertionSortTopic,
-    entry(
-      'merge-sort',
-      'Merge Sort',
-      'algorithm',
-      'Explore divide and conquer through merging sorted runs.',
-    ),
+    mergeSortTopic,
     entry(
       'quick-sort',
       'Quick Sort',

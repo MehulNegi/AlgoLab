@@ -4,7 +4,7 @@
 
 A catalogue entry and its `AlgorithmRegistration` share one stable algorithm ID across languages. The registration holds common metadata, default input and constraints. Each `LanguageImplementation` identifies a `LanguageId` and records implementation status, independent runtime availability, optional real source and optional input constraints. Duplicate language slots and mismatched runtime or source languages are rejected during registration. A missing slot is planned. TypeScript is available as a runtime even for planned algorithms. Python runs through Pyodide and Java runs through TeaVM-generated JavaScript. Catalogue progress counts an algorithm once when any slot is implemented. Learning completion is independent.
 
-`RuntimeAdapter` reports its language, execution environment, cancellation capabilities and bundled-code scope. It asynchronously initializes a run-scoped `RuntimeSession`, which receives a validated readonly input snapshot and returns an `ArrayTrace`. The adapter owns partially acquired resources if initialization fails. Once initialized, the caller disposes the session on success, failure or cancellation. Adapters may observe the supplied `AbortSignal` during loading or execution. TypeScript runs on the browser main thread and cannot be interrupted midway through its synchronous computation.
+`RuntimeAdapter` reports its language, execution environment, cancellation capabilities and bundled-code scope. It asynchronously initializes a run-scoped `RuntimeSession`, which receives a validated readonly input snapshot and returns an `ExecutionTrace`. The adapter owns partially acquired resources if initialization fails. Once initialized, the caller disposes the session on success, failure or cancellation. Adapters may observe the supplied `AbortSignal` during loading or execution. TypeScript runs on the browser main thread and cannot be interrupted midway through its synchronous computation.
 
 `runRegisteredAlgorithm` rejects unavailable combinations, validates implementation-specific limits, and reports loading and running separately. The workspace guards updates by request identity and aborts superseded requests, including on input changes, reset, and unmount. A candidate trace must match the submitted input and pass the existing limits and interpreter validation before replacing playback. Runtime adapters neither construct playback frames nor infer operations. See [Execution traces](EXECUTION-TRACES.md) for the event contract and metrics.
 
@@ -96,3 +96,19 @@ Spot checks used headless Brave on the development Mac with static Vite preview 
 | Clean production build                                                   | 32.84 s with an empty Java cache and existing npm dependencies |
 
 Three fresh browser contexts per build gave median navigation-to-Run times of **75 → 73 ms** for TypeScript and **76 → 74 ms** for Python. Median first Run-to-playback was **10 → 10 ms** for TypeScript and **2.81 → 3.30 s** for Python. The Python results ranged from **2.29 to 8.38 s** in the integrated build because the cold path includes network access to the Pyodide CDN. Neither language requested the Java Worker or module in these tests. Active execution cancellation was exercised with a simulated Worker. Browser cancellation timing used a deliberately delayed module request.
+
+## Recursive programs
+
+Merge Sort uses the same adapter and Worker lifecycle. The TypeScript adapter
+records observer calls directly. Python batches the observer operations from
+Pyodide and decodes them in its Worker. Java forwards the same operation payload
+from its TeaVM export. The shared recorder maps executable source markers to
+language-specific lines and normalizes the events into a typed recursive trace.
+The Java and Python bridges enforce the producer budget alongside the recorder
+and workspace. The Worker protocol recognizes both trace kinds, while the
+interpreter performs semantic validation after the trace matches the registered
+kind and submitted input.
+
+Preparation and playback stay on the shared client-side path. A guided Overview
+walkthrough always uses the TypeScript adapter, including when a URL requests
+Python or Java for the Code and Visualize tabs.

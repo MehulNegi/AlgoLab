@@ -7,21 +7,21 @@ import {
   type Variables,
 } from './trace';
 
-function object(value: unknown, location: string): Record<string, unknown> {
+export function object(value: unknown, location: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new TraceValidationError(location, 'expected an object');
   }
   return value as Record<string, unknown>;
 }
 
-function nonempty(value: unknown, location: string): string {
+export function nonempty(value: unknown, location: string): string {
   if (typeof value !== 'string' || !value.trim()) {
     throw new TraceValidationError(location, 'expected a nonempty string');
   }
   return value;
 }
 
-function list(value: unknown, location: string): unknown[] {
+export function list(value: unknown, location: string): unknown[] {
   if (!Array.isArray(value)) throw new TraceValidationError(location, 'expected an array');
   return value;
 }
@@ -32,7 +32,7 @@ function scalar(value: unknown, location: string): TraceValue {
   throw new TraceValidationError(location, 'expected a string, finite number, boolean, or null');
 }
 
-function sourceAt(value: unknown, location: string): SourceLocation | undefined {
+export function sourceAt(value: unknown, location: string): SourceLocation | undefined {
   if (value === undefined) return undefined;
   const { line, file } = object(value, location);
   if (typeof line !== 'number' || !Number.isSafeInteger(line) || line < 1) {
@@ -41,7 +41,7 @@ function sourceAt(value: unknown, location: string): SourceLocation | undefined 
   return Object.freeze(file === undefined ? { line } : { line, file: nonempty(file, location) });
 }
 
-function indexAt(value: unknown, length: number, location: string): number {
+export function indexAt(value: unknown, length: number, location: string): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value >= length) {
     throw new TraceValidationError(location, `expected an integer index in [0, ${length})`);
   }
@@ -99,11 +99,16 @@ export function prepareArrayTrace(input: unknown): PreparedArrayTrace {
     frames.push(frame);
   }
 
+  return prepareFrames({ id, kind: 'array', initialInput }, frames);
+}
+
+export function prepareFrames<Metadata extends object, Frame>(
+  metadata: Metadata,
+  frames: readonly Frame[],
+) {
   const finalStep = frames.length - 1;
   return Object.freeze({
-    id,
-    kind: 'array',
-    initialInput,
+    ...metadata,
     finalStep,
     frameAt(step: number) {
       if (!Number.isSafeInteger(step) || step < 0 || step > finalStep) {

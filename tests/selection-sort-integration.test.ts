@@ -84,7 +84,7 @@ it('dispatches to the generated Java Selection Sort independently of Bubble Sort
   );
   const programs = (await import(/* @vite-ignore */ filename)) as JavaPrograms;
   for (const { input, ...expected } of cases) {
-    verify(runJavaProgram(programs, entry.id, input), 'java', input, expected);
+    verify(runJavaProgram(programs, 'selection-sort', input), 'java', input, expected);
   }
   expect(runJavaProgram(programs, 'bubble-sort', [2, 1]).events[0].source?.file).toBe(
     'BubbleSort.java',

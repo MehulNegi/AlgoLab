@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react';
 import type { AlgorithmRegistration } from '@/algorithms/registry';
 import type { AlgorithmLesson } from '@/content/lessons/sorting';
-import type { PreparedArrayTrace } from '@/execution/trace';
+import type { ArrayFrame, PreparedTrace } from '@/execution/trace';
 import { runRegisteredAlgorithm } from '@/features/visualizer/session';
 import { usePreparedPlayback } from '@/features/visualizer/usePlayback';
+import { RecursiveVisualization } from '@/features/visualizer/RecursiveView';
 import { lessonFrames } from './lessonFrames';
 
 export function ArrayCells({
@@ -42,7 +43,7 @@ function LessonPlayback({
   trace,
   walkthrough,
 }: {
-  trace: PreparedArrayTrace;
+  trace: PreparedTrace<ArrayFrame>;
   walkthrough: AlgorithmLesson['walkthrough'];
 }) {
   const { snapshot, actions } = usePreparedPlayback(trace);
@@ -50,7 +51,11 @@ function LessonPlayback({
   const moment = walkthrough.moments[step];
   return (
     <>
-      <ArrayCells values={frame.values.map(String)} active={frame.highlights} />
+      {frame.recursive ? (
+        <RecursiveVisualization state={frame.recursive} />
+      ) : (
+        <ArrayCells values={frame.values.map(String)} active={frame.highlights} />
+      )}
       <div className="lesson-step" aria-live="polite" aria-atomic="true">
         <span className="lesson-mono">
           Step {step + 1} of {snapshot.totalSteps}
@@ -100,7 +105,7 @@ export function Walkthrough({
   registration: AlgorithmRegistration;
   walkthrough: AlgorithmLesson['walkthrough'];
 }) {
-  const [trace, setTrace] = useState<PreparedArrayTrace>();
+  const [trace, setTrace] = useState<PreparedTrace<ArrayFrame>>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const request = new AbortController();

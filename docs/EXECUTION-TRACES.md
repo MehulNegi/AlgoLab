@@ -30,7 +30,7 @@ Counters measure explicit trace events. A comparison or swap does not implicitly
 
 `prepareArrayTrace(input)` accepts unknown input and throws `TraceValidationError` for malformed known fields, unknown event types, or invalid array indices. Validation messages identify the affected part of the trace. Extra fields are ignored. The result exposes `initialInput`, `finalStep`, and `frameAt(step)`. Frame lookup throws `RangeError` outside the integer range. It returns frozen frames with frozen nested values, highlights, variables, source locations, and metrics. The interpreter leaves the input untouched and retains no dependencies on its mutable fields.
 
-Frames are prepared eagerly so arbitrary frame lookup is constant-time. Arrays are shared across unaffected frames and copied on writes, shifts, and swaps. Variables and counters are copied only when updated. Preparation retains one frame per step and can use more memory for long traces with frequent mutations. Checkpoints or compact deltas can be evaluated when real workloads justify them. The interpreter is array-specific, while the controller only requires the generic `PreparedTrace<Frame>` interface. A future structure can define its own event contract and preparation step.
+Frames are prepared eagerly so arbitrary frame lookup is constant-time. Arrays are shared across unaffected frames and copied on writes, shifts, and swaps. Variables and counters are copied only when updated. Preparation retains one frame per step and can use more memory for long traces with frequent mutations. Checkpoints or compact deltas can be evaluated when real workloads justify them. Each trace kind validates and interprets its own events. Both use the same immutable frame preparation and the generic `PreparedTrace<Frame>` interface.
 
 ## Playback
 
@@ -79,3 +79,48 @@ playback.dispose();
 ```
 
 For a developer-authored implementation, keep the computation in a plain TypeScript module. Capture the input before the run and use either an optional observer or an adjacent adapter to record typed events with stable step IDs. Record observed reads, comparisons, swaps, and writes in execution order. Supply optional source locations and variable changes as needed. Prepare the finished trace once and pass it to the controller, or supply the raw trace to the React hook. Test the implementation's result separately from its trace. [Adding algorithms](ADDING-ALGORITHMS.md) describes registry integration and workspace resource limits.
+
+## Recursive array traces
+
+A `recursive` trace supplies a root array ID and an initial input. Each call has
+its own ID, an explicit parent or null for root, an array ID, and a role. Sorting
+calls are nodes in the recursion tree. Helpers are separate stack frames and
+inherit the parent sorting depth. Root sorting depth is **zero**. Each frame
+exposes a stack, immutable array and call records, per-call locals, and the
+current merge operands and written positions.
+
+| Event                      | Validation and replay                                                                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Enter                      | Unique ID and a valid top-of-stack parent. A merge starts after both child sorts return, and uses their arrays and the parent's destination.                                                                 |
+| Subarray                   | Create a unique array from the active call's recorded source range. The range must be nonempty and within bounds. Replay materializes the copy as one structural step.                                       |
+| Base case and return       | Base case applies to a sorting call before it splits. Return must match the stack top. A merge must finish before returning. Returned nodes keep their result snapshot.                                      |
+| Variable and pointers      | Update locals of the active call. Merge pointer positions include the exhausted position just past the last element.                                                                                         |
+| Compare, read, write, copy | Array references must exist, be visible to the active call, and be in range. Copy validates the recorded value against its source and applies the actual store. Remainder copies clear the prior comparison. |
+| Merged and complete        | The merge destination must be fully written before reporting a merge. Completion needs a returned root and is the last event.                                                                                |
+
+Replay uses structural sharing for unchanged arrays, scopes, stack, and metrics.
+It retains a frame per event and keeps allocated arrays reachable for reconstruction.
+A pending node represents an existing subarray that has yet to start a sorting
+call. Replay does not forecast subarrays. Seeking restores the tree, active
+context, pointers, comparisons, and destination writes from the same frame.
+
+### Recursive operation metrics
+
+- **Comparisons** counts one element comparison. A two-operand comparison includes
+  two logical array reads. Loop bounds, pointer checks, and length reads are excluded.
+- **Reads and writes** count logical element accesses. A copy from a merge operand
+  adds one source read and one destination write. A subarray copy adds one read
+  and one subarray write per copied element. Merge writes are shown as a separate
+  subset of writes. Observer work is excluded.
+- **Sort calls** includes root and base cases. **Max depth** starts at zero and
+  excludes helper frames. **Merges** counts completed helper merges.
+- **Auxiliary cells** counts cumulative elements created in temporary subarrays.
+  It excludes the caller's array, trace snapshots, allocation headers, and GC
+  overhead. It measures logical allocation volume, rather than peak live space
+  or bytes.
+
+For `[2, 1]` the split copies two cells, the helper compares once and copies two
+cells back. This gives 6 reads, 4 writes (2 split and 2 merge), 3 sort calls, depth
+1, 1 merge, and 2 auxiliary cells. At length 24 the tree has 47 sorting calls,
+23 merges and 112 cumulative auxiliary cells. The event bound is 639, including
+completion, which fits the existing 4,000-event budget.

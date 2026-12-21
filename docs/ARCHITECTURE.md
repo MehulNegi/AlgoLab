@@ -38,7 +38,7 @@ The registry has one registration per algorithm, with explicit implementation an
 
 The workspace applies integer input limits and finite trace budgets before eager frame allocation. Source is an optional static resource matched by file and one-based line. Read-only syntax coloring is lightweight tokenization. Inspector history is paged for longer traces. The visualizer stores its selected layout and preferred split proportion locally. Split mode clamps each pane to a usable width and supports pointer and keyboard resizing. Short screens use stacked panes. The visualization expands through the Fullscreen API with an in-workspace fallback. The inspector uses keyboard-navigable tabs and keeps metrics visible outside the scrolling panels.
 
-Bubble Sort, Selection Sort, and Insertion Sort register presentation-only projections for their TypeScript, Python, and Java executable source. The projection selects reviewed lines from the raw source and removes the observer parameter and the swap-result capture. Each retained line has an explicit mapping to its executable location. If the source no longer matches the projection, the viewer falls back to Instrumented. Frames on omitted instrumentation lines leave Algorithm unhighlighted and explain why.
+All four browser-integrated sorts register clean projections for their executable sources. Bubble Sort, Selection Sort, and Insertion Sort select reviewed lines and remove observer-only code. Merge Sort maps executable source markers to the reviewed pre-instrumentation listing. Events on unmapped lines use the existing Instrumented view behavior.
 
 See [Adding algorithms](ADDING-ALGORITHMS.md) for the registry contract, limits, source association, and developer onboarding. See [Multi-language architecture](MULTI-LANGUAGE-ARCHITECTURE.md) for language selection, adapter lifecycle, and runtime feasibility.
 
@@ -46,7 +46,7 @@ See [Adding algorithms](ADDING-ALGORITHMS.md) for the registry contract, limits,
 
 The typed catalogue owns stable category and entry IDs, descriptions, ordering, prerequisites, and practice links. Entries distinguish algorithms, data structures, and techniques. The execution registry references catalogue names and descriptions and owns runtime adapters, input constraints, actual source, and implementation facts. Category implementation counts join algorithm IDs against registry entries with at least one implemented language. Learning completion remains separate.
 
-The library uses `/dsa`, category pages use `/dsa/:category`, and topic details use `/dsa/:category/:entry`. The optional `tab` query selects Overview, Visualize, Code, or Practice. The Visualize section scopes the existing workspace to the current registered algorithm. The Code section presents registered source by language and reuses the clean and instrumented source viewer. The production catalogue has TypeScript, Python, and Java source for Bubble Sort, Selection Sort, and Insertion Sort. All three languages are executable in the browser. Python and Java use dedicated Workers.
+The library uses `/dsa`, category pages use `/dsa/:category`, and topic details use `/dsa/:category/:entry`. The optional `tab` query selects Overview, Visualize, Code, or Practice. The Visualize section scopes the existing workspace to the current registered algorithm. The Code section presents registered source by language and reuses the clean and instrumented source viewer. The production catalogue has TypeScript, Python, and Java source for Bubble Sort, Selection Sort, Insertion Sort, and Merge Sort. All three languages are executable in the browser. Python and Java use dedicated Workers.
 
 Legacy `/learn` and `/learn/:topic` paths redirect to the library or mapped topic. `/visualizer` redirects to Bubble Sort's Visualize section. The synthetic trace remains at `/visualizer/demo`. The links for personal pages and tools retain their existing routes. Theme and visualizer layout preference keys are preserved. Bookmarks and completion tracking currently have placeholder pages without a stored data schema.
 
@@ -55,3 +55,19 @@ Legacy `/learn` and `/learn/:topic` paths redirect to the library or mapped topi
 Rich lesson content lives in `src/content/lessons/` and is separated from runtime registration. The lazy-loaded Overview component uses the catalogue for relationships and the execution registry for authoritative complexity and properties. Planned entries retain a brief fallback.
 
 A guided walkthrough executes a small fixed input through the registered TypeScript adapter. It projects selected immutable frames from the validated trace into the existing playback controller. It does not initialize a Python or Java Worker. Knowledge-check answers are local React state and reset when leaving the Overview. They do not update learning completion.
+
+## Recursive visualization
+
+The Merge Sort registry entry declares a recursive trace. The run boundary checks
+the trace kind and input before passing it to the appropriate interpreter. Both
+interpreters produce immutable frames for the same playback controller and
+transport. The recursive view consumes frame state to render the tree and merge
+workspace, and the existing inspector provides the call stack, source, and history.
+The lesson walkthrough projects checkpoints from a real TypeScript recursive
+trace. The lesson can show its teaching diagram before any execution.
+
+Future recursive producers can reuse the shared call stack, logical array
+identities, scoped locals, visual components, and playback. A different recursion
+strategy can extend the trace data for its domain, such as representing a range
+of an existing array rather than allocating a new slice. Keep preparation separate
+from React and derive visual state from the selected frame.

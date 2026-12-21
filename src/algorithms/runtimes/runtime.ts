@@ -1,9 +1,9 @@
-import type { ArrayTrace } from '@/execution/trace';
+import type { ExecutionTrace } from '@/execution/recursive-trace';
 import type { LanguageId } from '../languages';
 
 export interface RuntimeSession {
   /** Receives a validated, owned snapshot of the submitted input. */
-  execute(input: readonly number[], signal: AbortSignal): Promise<ArrayTrace>;
+  execute(input: readonly number[], signal: AbortSignal): Promise<ExecutionTrace>;
   /** Release this run's resources, including when execution has been aborted. */
   dispose(): void | Promise<void>;
 }

@@ -1,7 +1,9 @@
-import type { ArrayTrace } from '@/execution/trace';
+import type { ExecutionTrace } from '@/execution/recursive-trace';
 import type { RuntimeAdapter } from './runtime';
 
-export function createTypeScriptAdapter(execute: (input: number[]) => ArrayTrace): RuntimeAdapter {
+export function createTypeScriptAdapter(
+  execute: (input: number[]) => ExecutionTrace,
+): RuntimeAdapter {
   return {
     language: 'typescript',
     capabilities: {

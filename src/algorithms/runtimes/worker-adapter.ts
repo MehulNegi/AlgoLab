@@ -1,5 +1,5 @@
 import type { RuntimeAdapter } from './runtime';
-import { isArrayTraceEnvelope, type WorkerReply, type WorkerRequest } from './worker-protocol';
+import { isExecutionTraceEnvelope, type WorkerReply, type WorkerRequest } from './worker-protocol';
 
 const requestTimeoutMs = 60_000;
 
@@ -66,7 +66,7 @@ export function createWorkerAdapter(
         if (
           request.type === 'initialize'
             ? reply.type !== 'ready'
-            : reply.type !== 'trace' || !isArrayTraceEnvelope(reply.trace)
+            : reply.type !== 'trace' || !isExecutionTraceEnvelope(reply.trace)
         ) {
           fail(new Error(`${name} Worker returned an invalid response.`));
           return;

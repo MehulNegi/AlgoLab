@@ -1,3 +1,5 @@
+import type { PreparedRecursiveTrace, RecursiveEvent, RecursiveState } from './recursive-trace';
+
 export type TraceValue = number | string | boolean | null;
 export type Variables = Readonly<Record<string, TraceValue>>;
 
@@ -6,7 +8,7 @@ export interface SourceLocation {
   readonly file?: string;
 }
 
-interface StepMetadata {
+export interface StepMetadata {
   readonly id: string;
   readonly description: string;
   readonly source?: SourceLocation;
@@ -41,17 +43,24 @@ export interface ExecutionMetrics {
   readonly reads: number;
   readonly writes: number;
   readonly shifts?: number;
+  readonly sortingCalls?: number;
+  readonly maxDepth?: number;
+  readonly merges?: number;
+  readonly auxiliaryElements?: number;
+  readonly subarrayWrites?: number;
+  readonly mergeWrites?: number;
 }
 
 export interface ArrayFrame {
   readonly id: string;
-  readonly operation: 'initial' | ArrayEvent['type'];
+  readonly operation: 'initial' | ArrayEvent['type'] | RecursiveEvent['type'];
   readonly description: string;
   readonly source?: SourceLocation;
   readonly values: readonly TraceValue[];
   readonly highlights: readonly number[];
   readonly variables: Variables;
   readonly metrics: ExecutionMetrics;
+  readonly recursive?: RecursiveState;
 }
 
 export interface PreparedTrace<Frame> {
@@ -64,6 +73,8 @@ export interface PreparedArrayTrace extends PreparedTrace<ArrayFrame> {
   readonly id: string;
   readonly initialInput: readonly TraceValue[];
 }
+
+export type PreparedExecutionTrace = PreparedArrayTrace | PreparedRecursiveTrace;
 
 export class TraceValidationError extends Error {
   constructor(location: string, message: string) {

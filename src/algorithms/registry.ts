@@ -1,3 +1,10 @@
+import { mergeSort } from './sorting/merge-sort/merge-sort';
+import mergeTypeScript from './sorting/merge-sort/merge-sort.ts?raw';
+import mergePython from './sorting/merge-sort/merge_sort.py?raw';
+import mergeJava from './sorting/merge-sort/MergeSort.java?raw';
+import { mergeSortDisplay } from './sorting/merge-sort/merge-sort-display';
+import { mergeSortLimits } from './sorting/merge-sort/limits';
+import { recordRecursiveTrace, sourceSites } from './recursive-recording';
 import type { ExecutionMetrics } from '@/execution/trace';
 import { insertionSort } from './sorting/insertion-sort/insertion-sort';
 import insertionTypeScript from './sorting/insertion-sort/insertion-sort.ts?raw';
@@ -25,6 +32,7 @@ import {
   bubbleSortTopic,
   selectionSortTopic,
   insertionSortTopic,
+  mergeSortTopic,
   sortingCategory,
 } from '@/content/dsa';
 import { bubbleSort } from './sorting/bubble-sort/bubble-sort';
@@ -60,6 +68,7 @@ export interface AlgorithmDefinition {
   readonly difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
   readonly description: string;
   readonly inputType: 'integer-array';
+  readonly traceKind?: 'recursive';
   readonly defaultInput: readonly number[];
   readonly constraints: InputConstraints;
   readonly displayedMetrics?: readonly (keyof ExecutionMetrics)[];
@@ -193,6 +202,8 @@ export function createAlgorithmRegistry(entries: readonly AlgorithmRegistration[
     get: (id: string) => registry.get(id),
   };
 }
+
+const mergeTypeScriptSites = sourceSites(mergeTypeScript);
 
 export const algorithmRegistry = createAlgorithmRegistry([
   {
@@ -374,5 +385,82 @@ export const algorithmRegistry = createAlgorithmRegistry([
     inputType: 'integer-array',
     defaultInput: [5, 3, 4, 1, 2],
     constraints: insertionSortLimits,
+  },
+  {
+    id: mergeSortTopic.id,
+    name: mergeSortTopic.name,
+    category: sortingCategory.name,
+    difficulty: 'Intermediate',
+    description: mergeSortTopic.description,
+    complexity: {
+      best: 'O(n log n)',
+      average: 'O(n log n)',
+      worst: 'O(n log n)',
+      space: 'O(n) excluding trace recording',
+      stable: true,
+      inPlace: false,
+      adaptive: false,
+    },
+    implementations: [
+      {
+        language: 'typescript',
+        status: 'implemented',
+        source: {
+          file: 'merge-sort.ts',
+          language: 'TypeScript',
+          text: mergeTypeScript,
+          algorithmView: mergeSortDisplay(mergeTypeScript, 'typescript'),
+        },
+        runtime: {
+          status: 'available',
+          adapter: createTypeScriptAdapter((input) =>
+            recordRecursiveTrace(
+              mergeSortTopic.id,
+              input,
+              'merge-sort.ts',
+              mergeTypeScriptSites,
+              mergeSort,
+            ),
+          ),
+        },
+      },
+      {
+        language: 'python',
+        status: 'implemented',
+        source: {
+          file: 'merge_sort.py',
+          language: 'Python',
+          text: mergePython,
+          algorithmView: mergeSortDisplay(mergePython, 'python'),
+        },
+        runtime: { status: 'available', adapter: createPythonAdapter(mergeSortTopic.id) },
+      },
+      {
+        language: 'java',
+        status: 'implemented',
+        source: {
+          file: 'MergeSort.java',
+          language: 'Java',
+          text: mergeJava,
+          algorithmView: mergeSortDisplay(mergeJava, 'java'),
+        },
+        runtime: { status: 'available', adapter: createJavaAdapter(mergeSortTopic.id) },
+      },
+    ],
+    displayedMetrics: [
+      'comparisons',
+      'reads',
+      'writes',
+      'subarrayWrites',
+      'mergeWrites',
+      'sortingCalls',
+      'maxDepth',
+      'merges',
+      'auxiliaryElements',
+    ],
+    inputType: 'integer-array',
+    traceKind: 'recursive',
+    defaultInput: [6, 3, 8, 1, 3, 5],
+    constraints: mergeSortLimits,
   },
 ]);
