@@ -1,14 +1,32 @@
+# Node.js and build artifacts
 node_modules/
 dist/
 coverage/
 *.local
 *.tsbuildinfo
-.DS_Store
+
+# Environment variables
 .env*
+*.env
 !.env.example
 
-# Native algorithm test artifacts
+# macOS
+.DS_Store
+
+# Python
 __pycache__/
 *.pyc
+.venv/
+.pytest_cache/
+
+# Java and native build artifacts
 *.class
 /.build/
+target/
+
+# Logs
+*.log
+
+# Editor-specific files
+.idea/
+*.iml

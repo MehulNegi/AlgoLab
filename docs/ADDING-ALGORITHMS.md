@@ -30,11 +30,11 @@ javac --release 17 -d .build/java/bubble-sort \
   src/algorithms/runtimes/java/ArrayObserver.java \
   src/algorithms/sorting/bubble-sort/BubbleSort.java \
   tests/java/BubbleSortTest.java tests/java/BubbleSortTraceTest.java
-java -cp .build/java/bubble-sort BubbleSortTest
+java -cp .build/java/bubble-sort BubbleSortTest &&
 java -cp .build/java/bubble-sort BubbleSortTraceTest
 ```
 
-Java class files under `.build/` and Python bytecode are ignored by Git. The native suites mirror the nine TypeScript correctness cases and add an all-equal array. Future algorithms can follow the same structure with native tests under `tests/python/` and `tests/java/` and a per-algorithm Java build directory. Keep native correctness tests independent of browser registration and trace instrumentation. Python runs in the browser through Pyodide. Java runs through the native harness and the TeaVM-generated browser module.
+Java class files under `.build/` and Python bytecode are ignored by Git. The native Bubble Sort suites include the TypeScript correctness scenarios and an all-equal array. Future algorithms can follow the same structure with native tests under `tests/python/` and `tests/java/` and a per-algorithm Java build directory. Keep native correctness tests independent of browser registration and trace instrumentation. Python runs in the browser through Pyodide. Java runs through the native harness and the TeaVM-generated browser module.
 
 ## Selection Sort correctness exercises
 
@@ -46,7 +46,7 @@ PYTHONPATH=src/algorithms/sorting/selection-sort python3 -m unittest discover -s
 mkdir -p .build/java/selection-sort
 javac --release 17 -d .build/java/selection-sort \
   src/algorithms/runtimes/java/ArrayObserver.java \
-  src/algorithms/sorting/selection-sort/SelectionSort.java tests/java/SelectionSortTest.java
+  src/algorithms/sorting/selection-sort/SelectionSort.java tests/java/SelectionSortTest.java &&
 java -cp .build/java/selection-sort SelectionSortTest
 ```
 
@@ -64,7 +64,7 @@ PYTHONPATH=src/algorithms/sorting/insertion-sort python3 -m unittest discover -s
 mkdir -p .build/java/insertion-sort
 javac --release 17 -d .build/java/insertion-sort \
   src/algorithms/runtimes/java/ArrayObserver.java \
-  src/algorithms/sorting/insertion-sort/InsertionSort.java tests/java/InsertionSortTest.java
+  src/algorithms/sorting/insertion-sort/InsertionSort.java tests/java/InsertionSortTest.java &&
 java -cp .build/java/insertion-sort InsertionSortTest
 ```
 
@@ -89,7 +89,7 @@ PYTHONPATH=src/algorithms/sorting/merge-sort python3 -m unittest discover -s tes
 
 mkdir -p .build/java/merge-sort
 javac --release 17 -d .build/java/merge-sort \
-  src/algorithms/sorting/merge-sort/MergeSort.java tests/java/MergeSortTest.java
+  src/algorithms/sorting/merge-sort/MergeSort.java tests/java/MergeSortTest.java &&
 java -cp .build/java/merge-sort MergeSortTest
 ```
 

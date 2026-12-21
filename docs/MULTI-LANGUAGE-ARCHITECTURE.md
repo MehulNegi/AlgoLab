@@ -49,7 +49,7 @@ To self-host, deploy the matching versioned distribution files together and set 
 
 The adapter assigns a request ID and matches one response per phase. A successful run releases its lease while retaining the initialized Worker for the active workspace. Cancellation aborts the exchange and immediately terminates the Worker, whether loading or executing. Initialization and execution failures and the 60-second request timeout also discard the Worker. Retry starts fresh. Leaving the workspace aborts any in-flight run and releases the idle Worker. The existing request identity guard separately prevents stale results from replacing playback.
 
-### Measured on the production preview
+### Historical Python rollout measurements
 
 These are spot measurements from isolated headless Brave sessions on the development Mac. They include browser scheduling and, where applicable, the CDN connection. They are not benchmarks of the sorting logic.
 
@@ -61,8 +61,8 @@ These are spot measurements from isolated headless Brave sessions on the develop
 | Runtime response bytes, five assets on one cold run              | 6,243,449 bytes (6.24 MB); see breakdown below                        |
 | Production main JavaScript, raw / gzip                           | 425,994 → 432,861 bytes raw (+6,867); 135.41 → 137.30 kB gzip         |
 | Separate Worker script                                           | 5,595 bytes raw, fetched on first Python Run                          |
-| TypeScript navigation to Run button, current build               | 85–128 ms and zero Pyodide requests; no baseline timing was collected |
-| TypeScript Run click to playback, current build                  | 10–14 ms; no baseline timing was collected                            |
+| TypeScript navigation to Run button, rollout build               | 85–128 ms and zero Pyodide requests; no baseline timing was collected |
+| TypeScript Run click to playback, rollout build                  | 10–14 ms; no baseline timing was collected                            |
 | Cancel during delayed initialization, click to visible Cancelled | 36 ms                                                                 |
 | Retry after cancellation, click to Ready                         | 2.32 s                                                                |
 
@@ -78,7 +78,7 @@ Deploy `dist/` as ordinary static files and serve `.mjs` with a JavaScript MIME 
 
 The Java and Python adapters share the Worker exchange lifecycle. Java initializes by importing the AOT module, then invokes a fixed exported function for its registered ID. Actual Java observer calls carry the event type, values, and source line across the bridge. Java and the shared TypeScript recorder enforce the 4,000-event ceiling. Java uses signed 32-bit integers and rejects unsupported values before typed-array conversion. The narrower Bubble Sort limits stay at 0–24 input values from −999 to 999. Selecting another language disposes the previous run or idle Worker and clears its playback.
 
-### Measured Java production preview
+### Historical Java rollout measurements
 
 Spot checks used headless Brave on the development Mac with static Vite preview servers. Browser timings include scheduling and transfer. They do not measure the intrinsic performance of the sorting implementations.
 
